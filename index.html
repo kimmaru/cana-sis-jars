@@ -487,22 +487,17 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .title-sm::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,250,235,.85) 50%,transparent 58%),linear-gradient(180deg,#e6d4ad 0%,#c9b07f 28%,#b99d6c 42%,#8a7149 50%,#6e5a38 54%,#a88d5e 64%,#c8ae7e 82%,#dcc79c 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation-delay:1.05s}
 @keyframes titleGlint{0%{background-position:150% 0,0 0}22%,100%{background-position:-50% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.title-sm::after,.title-lg::after{animation:none;background-position:-50% 0,0 0}}
-/* the same metal on the leaderboard and the start button (v46), each in its own colour (--mc): bright at the top, a
-   dark band through the middle, light again below. Only where the browser can mix colours and clip a background to
-   text; elsewhere they stay as they were. Text shadows would cover a clipped background, so depth comes from a filter. */
-@supports ((-webkit-background-clip:text) or (background-clip:text)) and (color:color-mix(in srgb,red,blue)){
-  .board.home-board .board-heading h2,.board.home-board .rk,.board.home-board .sc,.start .btn-start .bs-label{--mc:#d3bc91;background-repeat:no-repeat;background-image:linear-gradient(180deg,color-mix(in srgb,var(--mc) 45%,#fff) 0%,var(--mc) 34%,color-mix(in srgb,var(--mc) 62%,#000) 50%,color-mix(in srgb,var(--mc) 78%,#000) 54%,var(--mc) 66%,color-mix(in srgb,var(--mc) 62%,#fff) 90%,var(--mc) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
-  .board.home-board .board-heading h2{--mc:#d9cbb0;filter:drop-shadow(0 2px 1px #08080d)}
-  .board.home-board .rk{--mc:#b5a58d}.board.home-board li[data-r="1"] .rk{--mc:#d5b87d}.board.home-board li[data-r="2"] .rk{--mc:#c3beb2}.board.home-board li[data-r="3"] .rk{--mc:#ad9278}
-  .board.home-board .sc{--mc:#d3bc91}
-  /* the board's title and the button's word also catch the passing glint */
-  .board.home-board .board-heading h2,.start .btn-start .bs-label{background-image:linear-gradient(100deg,transparent 42%,rgba(255,252,240,.9) 50%,transparent 58%),linear-gradient(180deg,color-mix(in srgb,var(--mc) 45%,#fff) 0%,var(--mc) 34%,color-mix(in srgb,var(--mc) 62%,#000) 50%,color-mix(in srgb,var(--mc) 78%,#000) 54%,var(--mc) 66%,color-mix(in srgb,var(--mc) 62%,#fff) 90%,var(--mc) 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation:titleGlint 6s ease-in-out 1.6s infinite}
-  .start .btn-start .bs-label{--mc:#e1d0ae;filter:drop-shadow(0 2px 0 #120d0a);animation-delay:1.9s}
-}
-/* the start button's rim: a bevelled metal edge in its own browns (the plaque inside unchanged) */
-.start .btn-start{border:2px solid transparent;background:linear-gradient(108deg,#493423f2,#1b191ff5) padding-box,linear-gradient(180deg,#efdcb2,#a88d62 36%,#5a4630 52%,#9c8358 68%,#e3cda0) border-box;box-shadow:inset 0 1px 0 rgba(255,236,200,.22),inset 0 -3px 0 #100e13a6,0 8px 22px rgba(0,0,0,.45)}
-.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(108deg,#64472cf5,#2b262bf5) padding-box,linear-gradient(180deg,#fff0cc,#c2a676 36%,#6e573a 52%,#b39a6c 68%,#f3e0b6) border-box}
-@media (prefers-reduced-motion:reduce){.board.home-board .board-heading h2,.start .btn-start .bs-label{animation:none}}
+/* a brushed-metal finish on the leaderboard and the start button (v47), over their own colours: a lighter band near
+   the top, a darker one through the middle, fine horizontal brushing, and a soft glint sweeping across every 6 s (a
+   moving strip, so only the compositor works). The board's finish follows the inside of its plaque frame. */
+.bd-metal{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);clip-path:polygon(3.7% 1.8%,95.2% 2.1%,97.3% 3.9%,97% 95%,94.8% 97.5%,4.7% 97.2%,2.7% 95.4%,2.5% 3.9%)}
+.board:not(.home-board) .bd-metal{display:none}
+.bd-metal::before,.start .btn-start::after{content:'';position:absolute;top:-12%;bottom:-12%;left:0;width:28%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,240,212,.08) 38%,rgba(255,248,232,.17) 50%,rgba(255,240,212,.08) 62%,transparent);transform:translateX(-130%) skewX(-18deg);animation:metalSweep 6s ease-in-out 1.6s infinite}
+.start .btn-start{overflow:hidden;border:2px solid transparent;box-shadow:inset 0 1px 0 rgba(255,236,200,.22),inset 0 -3px 0 #100e13a6,0 8px 22px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px) padding-box,linear-gradient(108deg,#493423f2,#1b191ff5) padding-box,linear-gradient(180deg,#efdcb2,#a88d62 36%,#5a4630 52%,#9c8358 68%,#e3cda0) border-box}
+.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px) padding-box,linear-gradient(108deg,#64472cf5,#2b262bf5) padding-box,linear-gradient(180deg,#fff0cc,#c2a676 36%,#6e573a 52%,#b39a6c 68%,#f3e0b6) border-box}
+.start .btn-start::after{animation-delay:1.9s}
+@keyframes metalSweep{0%{transform:translateX(-130%) skewX(-18deg)}22%,100%{transform:translateX(460%) skewX(-18deg)}}
+@media (prefers-reduced-motion:reduce){.bd-metal::before,.start .btn-start::after{animation:none;opacity:0}}
 
 
 /* ===== how-to (v40). One panel, the five steps side by side in playing order. Every picture stands on one lit ledge
@@ -736,7 +731,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
     <button id="btn-start" class="btn-start menu-item" type="button"><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H16L15 7C20 10 20 17 16 21H8C4 17 4 10 9 7ZM8 3V5H16V3M7 13Q12 15 17 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="bs-label"><span class="kb">SPACE</span><span class="tc">게임 시작</span></span><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M13 5L20 12 13 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
     <button id="btn-credits" class="credit-link" type="button">소리 출처</button>
   </div>
-  <aside id="board" class="board home-board" aria-labelledby="board-title">
+  <aside id="board" class="board home-board" aria-labelledby="board-title"><i class="bd-metal" aria-hidden="true"></i>
     <div class="board-content">
       <div class="board-heading"><h2 id="board-title">순위</h2>
         <div id="board-group" class="board-group"><button id="grp-prev" class="grp-btn" type="button" aria-label="이전 그룹">‹</button><span id="grp-name" class="grp-name" aria-live="polite">기본</span><button id="grp-next" class="grp-btn" type="button" aria-label="다음 그룹">›</button><button id="grp-add" class="grp-btn grp-add" type="button" aria-label="새 그룹 만들기" title="새 그룹 만들기">+</button></div>
