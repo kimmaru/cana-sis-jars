@@ -129,36 +129,49 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .g-sub b.bad{color:var(--danger)}
 .g-bar{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:.5em}
 .g-bar i{display:block;height:100%;width:100%;background:var(--lamp);transform-origin:left;transform:scaleX(0)}
-/* the how-to: five cards over the dimmed scene, a SPACE key under them; Space starts the 3-2-1, which shows alone */
-.guide{inset:0;left:0;top:0;transform:none;width:auto;max-width:none;justify-content:center;gap:clamp(10px,2.2vh,22px);padding:16px;background:radial-gradient(120% 90% at 50% 50%,rgba(7,6,13,.55),rgba(7,6,13,.84));animation:gFade .45s ease both;transition:background .4s}
+/* the how-to fills the screen as an uneven grid: the two rules that matter most (hold to pour, spill for 0) on the big
+   tiles, scoring and the six jars narrower, the prizes wide, the SPACE tile to start under the first card. Space starts
+   the 3-2-1, which then shows alone over the scene */
+.guide{inset:0;left:0;top:0;transform:none;width:auto;max-width:none;justify-content:center;padding:clamp(12px,3vh,30px) clamp(12px,2.6vw,44px);background:radial-gradient(120% 90% at 50% 50%,rgba(7,6,13,.62),rgba(7,6,13,.88));animation:gFade .45s ease both;transition:background .4s}
 .guide.counting{background:transparent}
 .guide.out{animation:gFadeOut .45s ease both}
 @keyframes gFade{from{opacity:0}to{opacity:1}}
 @keyframes gFadeOut{to{opacity:0}}
-.g-read{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vh,20px);max-width:100%}
+.g-read{width:100%;height:100%;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-template-areas:"a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a d d d e e e e" "g g g g g d d d e e e e" "g g g g g d d d e e e e";gap:clamp(8px,1.2vw,18px)}
 .guide.counting .g-read{display:none}
-.g-title{margin:0;font:700 clamp(14px,min(1.3vw,2.4vh),19px)/1 var(--body);letter-spacing:.32em;color:var(--lamp)}
-.g-cards{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.2vw,16px);max-width:min(1290px,100%)}
-.g-card{position:relative;box-sizing:border-box;width:clamp(168px,17vw,232px);display:flex;flex-direction:column;align-items:center;gap:.5em;padding:1.1em .9em 1em;border-radius:8px;background:var(--panel-bg);border:1px solid var(--panel-line);box-shadow:var(--panel-edge);animation:gCard .5s cubic-bezier(.2,1.2,.4,1) both}
-.g-card:nth-child(2){animation-delay:.07s}.g-card:nth-child(3){animation-delay:.14s}.g-card:nth-child(4){animation-delay:.21s}.g-card:nth-child(5){animation-delay:.28s}
+.g-cards{display:contents}
+.g-card{position:relative;min-width:0;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,14px);padding:clamp(14px,2.4vh,26px) clamp(12px,1.4vw,24px) clamp(12px,2.2vh,24px);border-radius:10px;background:var(--panel-bg);border:1px solid var(--panel-line);box-shadow:var(--panel-edge);text-align:center;overflow:hidden;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) both}
+.g-card.ga{grid-area:a}.g-card.gb{grid-area:b;animation-delay:.07s}.g-card.gc{grid-area:c;animation-delay:.14s}.g-card.gd{grid-area:d;animation-delay:.21s}.g-card.ge{grid-area:e;animation-delay:.28s}
+.g-card.row{flex-direction:row;align-items:stretch;text-align:left}.g-card.row.rev{flex-direction:row-reverse}
 @keyframes gCard{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.g-no{position:absolute;left:.65em;top:.5em;font:400 clamp(16px,1.4vw,21px)/1 'CanaScore',var(--display);color:var(--lamp);opacity:.85}
-.g-ill{position:relative;display:grid;place-items:center;width:100%;height:clamp(84px,13vh,120px)}
-.g-ill svg{display:block;height:100%;width:auto;max-width:100%;overflow:visible}
-.g-ill.wide svg{height:auto;width:100%}
-.g-ill.pour{display:flex;flex-direction:column;justify-content:center;gap:.7em}
-.g-ill .key{font-size:clamp(13px,1.15vw,17px);min-width:5.6em}
-.g-card .g-h{font:800 clamp(16px,min(1.5vw,2.8vh),22px)/1.3 var(--display);color:var(--ink);text-shadow:0 2px 0 #120d0a}
+.g-no{position:absolute;left:.7em;top:.55em;z-index:1;font:400 clamp(16px,min(1.5vw,2.7vh),24px)/1 'CanaScore',var(--display);color:var(--lamp);opacity:.85}
+/* the picture takes whatever room the text leaves */
+.g-ill{position:relative;flex:1 1 0;min-height:0;min-width:0;width:100%}
+.g-ill > svg{position:absolute;inset:0;width:100%;height:100%}
+.g-card.row .g-ill{width:auto}
+.g-ill.pour{display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,12px)}
+.g-ill.pour > svg{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto}
+.g-ill.pour .key{flex:none;font-size:clamp(17px,min(2vw,3.4vh),32px);min-width:6em}
+.g-ill.pour .g-drops{flex:none}
+.g-txt{flex:none;display:flex;flex-direction:column;gap:.35em}
+.g-card.row .g-txt{flex:1 1 0;min-width:0;justify-content:center}
+.g-card .g-h{font:800 clamp(17px,min(1.75vw,3.1vh),28px)/1.3 var(--display);color:var(--ink);text-shadow:0 2px 0 #120d0a}
+.g-card.ga .g-h{font-size:clamp(22px,min(2.7vw,4.7vh),44px)}
+.g-card.gb .g-h{font-size:clamp(20px,min(2.3vw,4.1vh),38px)}
 .g-card .g-h em{font-style:normal;color:var(--lamp-hi)}.g-card .g-h em.bad{color:var(--danger)}
-.g-card .g-s{font:500 clamp(12px,min(1.05vw,2vh),15px)/1.45 var(--body);color:var(--ink-dim)}
-.g-badge{position:absolute;font-size:clamp(24px,2.3vw,34px)}
-.g-badge.pos{right:10%;top:4%}
-.g-badge.bad{right:4%;top:0;color:#ff9a86;-webkit-text-stroke-color:#3a0d08;text-shadow:0 .07em 0 #3a0d08}
-.g-go{pointer-events:auto;display:flex;align-items:center;gap:1em;margin-top:clamp(2px,1vh,12px);padding:.4em .8em;border:0;background:none;color:var(--ink);font:800 clamp(18px,min(1.8vw,3.2vh),27px)/1.25 var(--display);text-align:left;cursor:pointer;text-shadow:0 2px 0 #120d0a}
-.g-go .key{font-size:clamp(17px,min(1.7vw,3vh),25px);min-width:8em}
-.g-go small{display:block;font:500 clamp(12px,1vw,15px)/1.4 var(--body);color:var(--ink-dim);text-shadow:none}
-.g-go:focus-visible{outline:2px solid var(--lamp);outline-offset:6px;border-radius:12px}
-@media (max-width:760px){.g-card{width:calc(50% - 8px)}.g-ill{height:84px}}
+.g-card .g-s{font:500 clamp(12px,min(1.1vw,2vh),17px)/1.45 var(--body);color:var(--ink-dim)}
+.g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(14px,min(1.4vw,2.5vh),22px)}
+.g-badge{position:absolute;z-index:1;font-size:clamp(22px,min(2.6vw,4.6vh),44px)}
+.g-badge.pos{right:6%;top:0}
+.g-badge.bad{right:0;top:0;font-size:clamp(28px,min(3.6vw,6.2vh),62px);color:#ff9a86;-webkit-text-stroke-color:#3a0d08;text-shadow:0 .07em 0 #3a0d08}
+.g-go{grid-area:g;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:clamp(12px,1.8vw,28px);min-width:0;min-height:0;padding:clamp(10px,2vh,22px);border-radius:10px;border:1px solid rgba(243,182,92,.55);background:linear-gradient(180deg,#3a2a19f2,#22180ef2);box-shadow:var(--panel-edge),0 0 28px rgba(243,182,92,.18);color:var(--ink);font:800 clamp(20px,min(2.2vw,3.9vh),36px)/1.25 var(--display);text-align:left;cursor:pointer;text-shadow:0 2px 0 #120d0a;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) .35s both,goGlow 2.2s ease-in-out .9s infinite}
+@keyframes goGlow{50%{box-shadow:var(--panel-edge),0 0 46px rgba(243,182,92,.4)}}
+.g-go .key{font-size:clamp(20px,min(2.2vw,3.9vh),36px);min-width:6.5em}
+.g-go small{display:block;margin-top:.25em;font:500 clamp(12px,min(1.1vw,2vh),17px)/1.4 var(--body);color:var(--ink-dim);text-shadow:none}
+.g-go:hover{border-color:var(--lamp)}
+.g-go:focus-visible{outline:2px solid var(--lamp);outline-offset:4px}
+/* narrow or portrait screens: two columns that scroll */
+@media (max-width:760px),(orientation:portrait){.g-read{height:auto;max-height:100%;overflow-y:auto;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(170px,auto);grid-template-areas:"a a" "b b" "c d" "e e" "g g"}.g-card.row,.g-card.row.rev{flex-direction:column;align-items:center;text-align:center}.g-card.row .g-ill{width:100%;min-height:110px}}
 .count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none}
 .count b{font-size:clamp(110px,min(14vw,26vh),240px)}
 .count b.tick{animation:cnt 1s cubic-bezier(.2,1.4,.4,1) both}
@@ -489,35 +502,34 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
     <g id="g-jar-rim"><use href="#g-jar" fill="none" stroke="#b9a180" stroke-width="5" stroke-linejoin="round"/><path d="M74 29 Q110 25 146 29 L144 37 Q109 41 76 37 Z" fill="#28241e" stroke="#b9a180" stroke-width="4"/><path d="M62 92 C44 114 41 143 45 163" fill="none" stroke="#e0ccb0" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/></g>
   </defs></svg>
     <div id="guide-read" class="g-read">
-      <p class="g-title">이렇게 해요</p>
       <ol class="g-cards">
-        <li class="g-card"><span class="g-no">1</span>
-          <div class="g-ill pour" aria-hidden="true"><span class="key">SPACE</span><span class="g-drops"><i></i><i></i><i></i></span></div>
-          <b class="g-h">꾹 <em>누르고 있는 동안</em><br>물이 나와요</b><span class="g-s">스페이스바에서 손을 떼면<br>그 항아리는 끝나요</span></li>
-        <li class="g-card"><span class="g-no">2</span>
-          <div class="g-ill" aria-hidden="true"><svg viewBox="0 0 220 262"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="54" width="220" height="208" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="54" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg><b class="n3d g-badge pos">+10</b></div>
-          <b class="g-h">많이 채울수록<br><em>높은 점수</em></b><span class="g-s">채운 만큼 점수,<br>90% 넘으면 추가 점수</span></li>
-        <li class="g-card"><span class="g-no">3</span>
-          <div class="g-ill" aria-hidden="true"><svg viewBox="-20 0 260 262"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="230" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><ellipse cx="110" cy="31" rx="44" ry="11" fill="#7fd3e6"/><ellipse cx="110" cy="29" rx="30" ry="6" fill="#c9f1fa"/><path d="M70 36 C52 58 40 86 34 120 L42 122 C50 90 62 62 80 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M150 36 C168 58 180 86 186 120 L178 122 C170 90 158 62 140 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M28 150 q6 12 0 18 q-6 -6 0 -18Z M192 168 q6 12 0 18 q-6 -6 0 -18Z" fill="#7fd3e6"/><ellipse cx="110" cy="248" rx="98" ry="10" fill="#7fd3e6" opacity=".55"/></svg><b class="n3d g-badge bad">0점</b></div>
-          <b class="g-h">넘치면 그 항아리는<br><em class="bad">0점</em></b><span class="g-s">100%를 넘기는 순간<br>바로 끝나요</span></li>
-        <li class="g-card"><span class="g-no">4</span>
-          <div class="g-ill" aria-hidden="true"><svg viewBox="0 0 660 532"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="113" width="220" height="149" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="113" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><g transform="translate(220 0)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="58" width="220" height="204" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="58" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(440 0)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="88" width="220" height="174" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="88" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(0 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="44" width="220" height="218" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="44" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(220 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="70" width="220" height="192" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="70" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(440 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="38" width="220" height="224" fill="#8e2440"/><rect clip-path="url(#g-jar-clip)" x="0" y="38" width="220" height="7" fill="#c95a73"/><use href="#g-jar-rim"/></g></svg></div>
-          <b class="g-h">항아리 <em>6개</em>를<br>채우면 끝</b><span class="g-s">한 항아리씩 차례로,<br>갈수록 어려워져요</span></li>
-        <li class="g-card"><span class="g-no">5</span>
-          <div class="g-ill" aria-hidden="true"><svg viewBox="0 0 250 200">
-        <g font-family="CanaScore, sans-serif" font-size="26" text-anchor="middle">
-          <rect x="6" y="10" width="150" height="30" rx="4" fill="#d5b87d" opacity=".25"/><text x="24" y="34" fill="#d5b87d">1</text><rect x="44" y="20" width="98" height="10" rx="5" fill="#d5b87d"/>
-          <rect x="6" y="46" width="150" height="30" rx="4" fill="#c3beb2" opacity=".18"/><text x="24" y="70" fill="#c3beb2">2</text><rect x="44" y="56" width="84" height="10" rx="5" fill="#c3beb2"/>
-          <rect x="6" y="82" width="150" height="30" rx="4" fill="#ad9278" opacity=".18"/><text x="24" y="106" fill="#ad9278">3</text><rect x="44" y="92" width="72" height="10" rx="5" fill="#ad9278"/>
-          <text x="24" y="142" fill="#b5a58d">4</text><rect x="44" y="128" width="60" height="10" rx="5" fill="#8f7a5e"/>
-          <text x="24" y="178" fill="#b5a58d">5</text><rect x="44" y="164" width="50" height="10" rx="5" fill="#8f7a5e"/>
-        </g>
-        <g transform="translate(164 70)">
-          <rect x="4" y="34" width="72" height="62" rx="5" fill="#a8322e"/><rect x="0" y="20" width="80" height="18" rx="4" fill="#c4433c"/>
-          <rect x="34" y="20" width="12" height="76" fill="#f3c463"/><path d="M40 20 C26 2 8 6 14 16 C18 22 30 22 40 20 C50 22 62 22 66 16 C72 6 54 2 40 20 Z" fill="#f3c463"/>
-        </g>
-      </svg></div>
-          <b class="g-h"><em>1~5등</em>은<br>경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></li>
+        <li class="g-card ga"><span class="g-no">1</span>
+          <div class="g-ill pour" aria-hidden="true"><span class="key">SPACE</span><span class="g-drops"><i></i><i></i><i></i></span><svg viewBox="0 -60 220 322" aria-hidden="true"><rect x="100" y="-60" width="20" height="104" rx="10" fill="#7fd3e6"/><rect x="106" y="-60" width="5" height="100" rx="2.5" fill="#c9f1fa" opacity=".8"/><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="141" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg></div>
+          <div class="g-txt"><b class="g-h">스페이스바를 꾹 <em>누르고 있는 동안</em><br>물이 나와요</b><span class="g-s">손을 떼면 그 항아리는 끝나요</span></div></li>
+        <li class="g-card gb row"><span class="g-no">2</span>
+          <div class="g-ill"><svg viewBox="-20 0 260 262" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="230" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><ellipse cx="110" cy="31" rx="44" ry="11" fill="#7fd3e6"/><ellipse cx="110" cy="29" rx="30" ry="6" fill="#c9f1fa"/><path d="M70 36 C52 58 40 86 34 120 L42 122 C50 90 62 62 80 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M150 36 C168 58 180 86 186 120 L178 122 C170 90 158 62 140 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M28 150 q6 12 0 18 q-6 -6 0 -18Z M192 168 q6 12 0 18 q-6 -6 0 -18Z" fill="#7fd3e6"/><ellipse cx="110" cy="248" rx="98" ry="10" fill="#7fd3e6" opacity=".55"/></svg><b class="n3d g-badge bad" aria-hidden="true">0점</b></div>
+          <div class="g-txt"><b class="g-h">넘치면<br>그 항아리는 <em class="bad">0점</em></b><span class="g-s">100%를 넘기는 순간<br>바로 끝나요</span></div></li>
+        <li class="g-card gc"><span class="g-no">3</span>
+          <div class="g-ill"><svg viewBox="0 0 220 262" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="54" width="220" height="208" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="54" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg><b class="n3d g-badge pos" aria-hidden="true">+10</b></div>
+          <div class="g-txt"><b class="g-h">많이 채울수록<br><em>높은 점수</em></b><span class="g-s">90% 넘으면 추가 점수</span></div></li>
+        <li class="g-card gd"><span class="g-no">4</span>
+          <div class="g-ill"><svg viewBox="0 0 660 532" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="113" width="220" height="149" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="113" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><g transform="translate(220 0)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="58" width="220" height="204" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="58" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(440 0)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="88" width="220" height="174" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="88" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(0 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="44" width="220" height="218" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="44" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(220 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="70" width="220" height="192" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="70" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(440 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="38" width="220" height="224" fill="#8e2440"/><rect clip-path="url(#g-jar-clip)" x="0" y="38" width="220" height="7" fill="#c95a73"/><use href="#g-jar-rim"/></g></svg></div>
+          <div class="g-txt"><b class="g-h">항아리 <em>6개</em>를 채우면 끝</b><span class="g-s">갈수록 어려워져요</span></div></li>
+        <li class="g-card ge row rev"><span class="g-no">5</span>
+          <div class="g-ill"><svg viewBox="0 0 250 200" aria-hidden="true">
+          <g font-family="CanaScore, sans-serif" font-size="26" text-anchor="middle">
+            <rect x="6" y="10" width="150" height="30" rx="4" fill="#d5b87d" opacity=".25"/><text x="24" y="34" fill="#d5b87d">1</text><rect x="44" y="20" width="98" height="10" rx="5" fill="#d5b87d"/>
+            <rect x="6" y="46" width="150" height="30" rx="4" fill="#c3beb2" opacity=".18"/><text x="24" y="70" fill="#c3beb2">2</text><rect x="44" y="56" width="84" height="10" rx="5" fill="#c3beb2"/>
+            <rect x="6" y="82" width="150" height="30" rx="4" fill="#ad9278" opacity=".18"/><text x="24" y="106" fill="#ad9278">3</text><rect x="44" y="92" width="72" height="10" rx="5" fill="#ad9278"/>
+            <text x="24" y="142" fill="#b5a58d">4</text><rect x="44" y="128" width="60" height="10" rx="5" fill="#8f7a5e"/>
+            <text x="24" y="178" fill="#b5a58d">5</text><rect x="44" y="164" width="50" height="10" rx="5" fill="#8f7a5e"/>
+          </g>
+          <g transform="translate(164 70)">
+            <rect x="4" y="34" width="72" height="62" rx="5" fill="#a8322e"/><rect x="0" y="20" width="80" height="18" rx="4" fill="#c4433c"/>
+            <rect x="34" y="20" width="12" height="76" fill="#f3c463"/><path d="M40 20 C26 2 8 6 14 16 C18 22 30 22 40 20 C50 22 62 22 66 16 C72 6 54 2 40 20 Z" fill="#f3c463"/>
+          </g>
+        </svg></div>
+          <div class="g-txt"><b class="g-h"><em>1~5등</em>은<br>경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></div></li>
       </ol>
       <button id="guide-go" class="g-go" type="button"><span class="key">SPACE</span><span class="g-go-t">누르면 시작해요<small>3초 카운트다운 뒤에 시작</small></span></button>
     </div>
