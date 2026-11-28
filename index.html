@@ -562,20 +562,27 @@ const STAGES = [
   { line: false, pct: false, cut: 'hidden', zoom: false, conc: 5 }
 ];
 // When events come: by time, not by how full the jar is. Once a jar passes EV_START (10%) its event clock runs while
-// water is going in. Each jar deals its own row of gaps in a random order (only that jar's values), so the rhythm is
-// never the same twice; once the row is used up, its shortest gap repeats. Gaps are seconds of pouring, measured from
-// the previous event; later jars have shorter gaps. No cap on how many, and no level where they stop: they keep coming
-// until the player lets go. An empty row means no events in that jar (the first jar is practice).
+// water is going in. Each jar deals its own row of gaps in a random order (only that jar's values); once the row is
+// used up, its shortest gap repeats. Gaps are seconds of pouring, measured from the previous event; later jars have
+// shorter gaps. The rows are even (longest about 1.3× the shortest), so what keeps the rhythm from feeling the same
+// every time is on top of them:
+//   - every gap is stretched or squeezed by up to EV_JITTER (±15%) at random
+//   - now and then (EV_BURST, 15% per gap, from the jar with two events at once on) a burst: the next two gaps at half
+//     length and the one after at double, so the three still add up to three ordinary gaps (the same number of events)
+//   - never the same kind of event twice in a row (see nextEventId)
+// No cap on how many, and no level where they stop: they keep coming until the jar is done. An empty row means no
+// events in that jar (the first jar is practice).
 // (A jar takes 12 s of steady pouring; from 10% to the brim at a steady pour these rows give about 4, 6, 8, 11 and 15
-// events in jars 2-6, more when events slow the water, fewer when only one may run at a time.)
+// events in jars 2-6, more when events slow the water, fewer when the slots for events at once are full.)
 const EV_GAPS = [
   [],                                 // jar 1: practice, no events
-  [3.4, 2.8, 2.3, 1.9, 1.6],          // jar 2
-  [2.8, 2.2, 1.8, 1.4, 1.2],          // jar 3
-  [2.4, 1.9, 1.5, 1.1, 0.9],          // jar 4
-  [2.0, 1.5, 1.2, 0.9, 0.7],          // jar 5
-  [1.6, 1.2, 0.9, 0.6, 0.55]          // jar 6
+  [2.9, 2.7, 2.5, 2.3, 2.1],          // jar 2
+  [2.1, 1.95, 1.8, 1.7, 1.6],         // jar 3
+  [1.6, 1.5, 1.4, 1.3, 1.2],          // jar 4
+  [1.15, 1.05, 1.0, 0.95, 0.9],       // jar 5
+  [0.85, 0.8, 0.75, 0.7, 0.65]        // jar 6
 ];
+const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2];
 // How likely each kind is to be picked next. 'water' events take water out of the jar: twice as likely as any other kind.
 const EV_WEIGHT = { water: 2, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persist: 1 };
 const PACE_BASE = 1.0, PACE_MAX = 1.7, RAISE_PACE = 1.0; // events at natural speed; they hurry only when others are queued behind them
@@ -3710,7 +3717,16 @@ function planEvents() {
   // a shuffled pool of each kind for the play: every event is seen once before any comes back
   st.pool = {}; st.used = new Set(); st.evCount = { raise: 0, persist: 0 };
   for (const c of Object.keys(EV_WEIGHT)) st.pool[c] = [];
-  for (const j of st.jars) { const g = shuffle(EV_GAPS[j.i].slice()); Object.assign(j, { evClock: 0, evN: 0, evKinds: {}, evGaps: g, evNext: g.length ? g[0] : Infinity }); }
+  st.evLastCat = null;
+  for (const j of st.jars) { const g = shuffle(EV_GAPS[j.i].slice()); Object.assign(j, { evClock: 0, evN: 0, evKinds: {}, evGaps: g, evBurst: [] }); j.evNext = g.length ? nextGap(j) : Infinity; }
+}
+function nextGap(j) {
+  // the row's gap for this turn (its shortest once the row is used up), stretched or squeezed by up to ±15%; now and
+  // then a burst starts: two quick ones and a long breath (not where only one event may run: the second would just wait)
+  const g = j.evGaps, base = j.evN < g.length ? g[j.evN] : Math.min(...g);
+  if (!j.evBurst.length && j.evN > 0 && STAGES[j.i].conc >= 2 && Math.random() < EV_BURST) j.evBurst = EV_BURST_SHAPE.slice();
+  const k = j.evBurst.length ? j.evBurst.shift() : 1;
+  return base * k * rand(1 - EV_JITTER, 1 + EV_JITTER);
 }
 function poolPeek(c) {
   // the next event of kind c, refilling the pool (minus what's on screen now) once it runs out
@@ -3720,12 +3736,14 @@ function poolPeek(c) {
 function nextEventId(j) {
   // a kind by weight, among the kinds that may start now, then the next event of that kind
   const overdue = j.evClock - j.evNext > 2;
-  const kinds = Object.keys(EV_WEIGHT).filter(c => {
+  let kinds = Object.keys(EV_WEIGHT).filter(c => {
     if (c === 'raise' && (st.evCount.raise >= RAISE_CAP || (j.evKinds.raise || 0) >= RAISE_JAR_CAP)) return false;
     if (c === 'persist' && (st.evCount.persist >= PERSIST_CAP || j.evKinds.persist)) return false;
     const id = poolPeek(c); return !!id && catFree(id, j, overdue);
   });
   if (!kinds.length) return null;
+  // never the same kind twice in a row, unless it is the only kind that can start now
+  if (kinds.length > 1 && st.evLastCat) kinds = kinds.filter(c => c !== st.evLastCat);
   let r = Math.random() * kinds.reduce((s, c) => s + EV_WEIGHT[c], 0), c = kinds[kinds.length - 1];
   for (const k of kinds) { r -= EV_WEIGHT[k]; if (r < 0) { c = k; break; } }
   // ten camels instead of one, now and then, once a play
@@ -3766,6 +3784,7 @@ function tryFire(e, j) {
   const ev = { id, def, actor, j, t: 0, warn: def.cls === 'warn' || !!actor.warn, level: isLevel(id), settled: false, cat: def.cat };
   st.eventsFired++; j.evFired = (j.evFired || 0) + 1; st.lastFire = st.t;
   const kinds = j.evKinds || (j.evKinds = {}); kinds[def.cat] = (kinds[def.cat] || 0) + 1; if (st.evCount && def.cat in st.evCount) st.evCount[def.cat]++;
+  st.evLastCat = def.cat;
   console.debug(`[event] #${st.eventsFired} ${id}${id !== e.id ? ' (for ' + e.id + ')' : ''} jar ${j.i + 1} at ${lvl.toFixed(1)}% gap ${(j.evNext || 0).toFixed(1)}s${s < 1 ? ' scaled ' + s.toFixed(2) : ''} active ${st.evs.length}`);
   if (actor.persist) { st.persist.push(ev); st.lastEvEnd = st.t; } else st.evs.push(ev);
   banner.event(def, ev);
@@ -3810,9 +3829,18 @@ function release() {
   if (st.paused || st.waitingForPour) return;
   st.holding = false;
   if (st.mode !== 'play' || st.phase !== 'shoot') return;
+  endPour('release');
+}
+function overflowStop() {
+  // over the brim (past 100%, with the 1% of surface tension): the jar is done at once, as if the player had let go;
+  // the key still held down doesn't start the next jar (that needs a new press)
+  st.holding = false; st.waitingForPour = false;
+  endPour('overflow');
+}
+function endPour(why) {
   st.phase = 'landing'; st.landT = 0;
   const j = st.jars[st.i];
-  console.debug(`[release] jar ${j.i + 1} level ${levelPct(j).toFixed(1)} with-air ${((j.vol + j.over + inAir(j)) / capVol(j) * 100).toFixed(1)}`);
+  console.debug(`[${why}] jar ${j.i + 1} level ${levelPct(j).toFixed(1)} with-air ${((j.vol + j.over + inAir(j)) / capVol(j) * 100).toFixed(1)}`);
   // the stream stops, so stream nuisances end; head-turning ones turn you back; the rest wrap up on their own
   for (const ev of st.evs.slice()) {
     if (ev.warn) dropEv(ev, false);
@@ -4080,16 +4108,15 @@ function playStep(dt, rdt) {
     j.shootT = (j.shootT || 0) + dt;
     // the jar's transformation starts with the first water, and the music fades out under it
     if (st.shooting && !j.tfGo) { j.tfGo = true; audio.bgmTo(0, 2); transStart(j); }
-    // events come by time: past 10% the jar's event clock runs while water goes in, the gaps in the jar's shuffled order, then its shortest, all the way up
+    // events come by time: past 10% the jar's event clock runs while water goes in, the gaps in the jar's shuffled order (jittered, now and then a burst), then its shortest, all the way up
     const lv = levelPct(j);
     if (st.shooting && lv >= EV_START) j.evClock += dt;
     if (lv >= EV_START && j.evClock >= j.evNext && canFire(j)) {
       const id = nextEventId(j);
-      if (id && tryFire({ id, fired: false, at: 0 }, j)) {
-        j.evN++; j.evClock = 0;
-        j.evNext = j.evN < j.evGaps.length ? j.evGaps[j.evN] : Math.min(...j.evGaps);   // past the end of the row, its shortest gap
-      }
+      if (id && tryFire({ id, fired: false, at: 0 }, j)) { j.evN++; j.evClock = 0; j.evNext = nextGap(j); }
     }
+    // past the brim, from the stream or from an event that adds water: the jar ends right here
+    if (j.spilled && st.phase === 'shoot') overflowStop();
   } else if (st.phase === 'landing') {
     st.landT += dt;
     const flying = P.some(p => p.j === j.i && p.vol > 0), waiting = st.evs.some(v => v.level && !v.settled);
