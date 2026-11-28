@@ -130,14 +130,14 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .g-bar{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:.5em}
 .g-bar i{display:block;height:100%;width:100%;background:var(--lamp);transform-origin:left;transform:scaleX(0)}
 /* the how-to fills the screen as an uneven grid: the two rules that matter most (hold to pour, spill for 0) on the big
-   tiles, scoring and the six jars narrower, the prizes wide, the SPACE tile to start under the first card. Space starts
-   the 3-2-1, which then shows alone over the scene */
-.guide{inset:0;left:0;top:0;transform:none;width:auto;max-width:none;justify-content:center;padding:clamp(12px,3vh,30px) clamp(12px,2.6vw,44px);background:radial-gradient(120% 90% at 50% 50%,rgba(7,6,13,.62),rgba(7,6,13,.88));animation:gFade .45s ease both;transition:background .4s}
+   tiles, scoring and the six jars narrower, the prizes wide; a small SPACE pill floats at the bottom centre, under the
+   grid. Space starts the 3-2-1, which then shows alone over the scene */
+.guide{inset:0;left:0;top:0;transform:none;width:auto;max-width:none;justify-content:center;padding:clamp(12px,3vh,30px) clamp(12px,2.6vw,44px) var(--go-room);--go-room:clamp(62px,10vh,84px);background:radial-gradient(120% 90% at 50% 50%,rgba(7,6,13,.62),rgba(7,6,13,.88));animation:gFade .45s ease both;transition:background .4s}
 .guide.counting{background:transparent}
 .guide.out{animation:gFadeOut .45s ease both}
 @keyframes gFade{from{opacity:0}to{opacity:1}}
 @keyframes gFadeOut{to{opacity:0}}
-.g-read{width:100%;height:100%;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-template-areas:"a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a d d d e e e e" "g g g g g d d d e e e e" "g g g g g d d d e e e e";gap:clamp(8px,1.2vw,18px)}
+.g-read{width:100%;height:100%;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-template-areas:"a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a d d d e e e e" "a a a a a d d d e e e e" "a a a a a d d d e e e e";gap:clamp(8px,1.2vw,18px)}
 .guide.counting .g-read{display:none}
 .g-cards{display:contents}
 .g-card{position:relative;min-width:0;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,14px);padding:clamp(14px,2.4vh,26px) clamp(12px,1.4vw,24px) clamp(12px,2.2vh,24px);border-radius:10px;background:var(--panel-bg);border:1px solid var(--panel-line);box-shadow:var(--panel-edge);text-align:center;overflow:hidden;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) both}
@@ -164,14 +164,15 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .g-badge{position:absolute;z-index:1;font-size:clamp(22px,min(2.6vw,4.6vh),44px)}
 .g-badge.pos{right:6%;top:0}
 .g-badge.bad{right:0;top:0;font-size:clamp(28px,min(3.6vw,6.2vh),62px);color:#ff9a86;-webkit-text-stroke-color:#3a0d08;text-shadow:0 .07em 0 #3a0d08}
-.g-go{grid-area:g;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:clamp(12px,1.8vw,28px);min-width:0;min-height:0;padding:clamp(10px,2vh,22px);border-radius:10px;border:1px solid rgba(243,182,92,.55);background:linear-gradient(180deg,#3a2a19f2,#22180ef2);box-shadow:var(--panel-edge),0 0 28px rgba(243,182,92,.18);color:var(--ink);font:800 clamp(20px,min(2.2vw,3.9vh),36px)/1.25 var(--display);text-align:left;cursor:pointer;text-shadow:0 2px 0 #120d0a;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) .35s both,goGlow 2.2s ease-in-out .9s infinite}
-@keyframes goGlow{50%{box-shadow:var(--panel-edge),0 0 46px rgba(243,182,92,.4)}}
-.g-go .key{font-size:clamp(20px,min(2.2vw,3.9vh),36px);min-width:6.5em}
-.g-go small{display:block;margin-top:.25em;font:500 clamp(12px,min(1.1vw,2vh),17px)/1.4 var(--body);color:var(--ink-dim);text-shadow:none}
+.g-go{position:absolute;left:0;right:0;bottom:clamp(10px,2.4vh,24px);width:max-content;margin:0 auto;pointer-events:auto;display:flex;align-items:center;gap:.75em;padding:.4em 1.1em .4em .45em;border-radius:999px;border:1px solid rgba(243,182,92,.6);background:linear-gradient(180deg,#3a2a19f5,#22180ef5);box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 22px rgba(243,182,92,.2);color:var(--ink);font:800 clamp(14px,min(1.3vw,2.4vh),19px)/1.2 var(--display);text-align:left;cursor:pointer;text-shadow:0 2px 0 #120d0a;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) .35s both,goGlow 2.2s ease-in-out .9s infinite}
+@keyframes goGlow{50%{box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 36px rgba(243,182,92,.45)}}
+.g-go .key{font-size:clamp(12px,min(1.05vw,2vh),15px);min-width:5em;padding:.5em 1em;border-radius:999px;box-shadow:0 3px 0 #9c7a45,0 4px 0 #6a5230;animation:keyHoldS 2.4s ease-in-out infinite}
+@keyframes keyHoldS{0%,8%,72%,100%{transform:translateY(0);box-shadow:0 3px 0 #9c7a45,0 4px 0 #6a5230}14%,64%{transform:translateY(2px);box-shadow:0 1px 0 #9c7a45,0 2px 0 #6a5230}}
+.g-go small{display:inline;margin-left:.6em;font:500 clamp(11px,min(1vw,1.8vh),14px)/1.2 var(--body);color:var(--ink-dim);text-shadow:none}
 .g-go:hover{border-color:var(--lamp)}
 .g-go:focus-visible{outline:2px solid var(--lamp);outline-offset:4px}
 /* narrow or portrait screens: two columns that scroll */
-@media (max-width:760px),(orientation:portrait){.g-read{height:auto;max-height:100%;overflow-y:auto;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(170px,auto);grid-template-areas:"a a" "b b" "c d" "e e" "g g"}.g-card.row,.g-card.row.rev{flex-direction:column;align-items:center;text-align:center}.g-card.row .g-ill{width:100%;min-height:110px}}
+@media (max-width:760px),(orientation:portrait){.g-read{height:auto;max-height:100%;overflow-y:auto;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(170px,auto);grid-template-areas:"a a" "b b" "c d" "e e"}.g-card.row,.g-card.row.rev{flex-direction:column;align-items:center;text-align:center}.g-card.row .g-ill{width:100%;min-height:110px}}
 .count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none}
 .count b{font-size:clamp(110px,min(14vw,26vh),240px)}
 .count b.tick{animation:cnt 1s cubic-bezier(.2,1.4,.4,1) both}
@@ -531,7 +532,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
         </svg></div>
           <div class="g-txt"><b class="g-h"><em>1~5등</em>은<br>경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></div></li>
       </ol>
-      <button id="guide-go" class="g-go" type="button"><span class="key">SPACE</span><span class="g-go-t">누르면 시작해요<small>3초 카운트다운 뒤에 시작</small></span></button>
+      <button id="guide-go" class="g-go" type="button"><span class="key">SPACE</span><span class="g-go-t">누르면 시작해요<small>3초 뒤 시작</small></span></button>
     </div>
     <b id="guide-num" class="n3d g-num" data-v="3" aria-live="assertive" hidden>3</b>
   </div>
