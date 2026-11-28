@@ -947,7 +947,7 @@ const SPACING = 4.5;                   // metres between jars (one jar in view a
 const TONG_L = 39.4, BOTTLE_L = 0.75;  // 1통 = 1 metretes ≈ 39 L (요 2:6)
 const IDLE_LIMIT = 10;
 const JAR_CAP = 2.5;                   // every jar holds the same 2.5 measures (John 2:6: "two or three")
-const FILL_TIME = 10;                  // seconds of steady jet to fill a jar (v53: 50% faster than v52's 15; v51 had 12)
+const FILL_TIME = 10 / 1.7;            // seconds of steady jet to fill a jar, about 5.9 (v54: 70% faster than v53's 10; v51 had 12)
 const AIR_TIME = 1.3;                  // seconds each drop spends in the air
 // bonus bands, highest first: points on top of the fill %, and the tier that picks the stamp's colour and the fanfare
 // (tier 3 is a perfect jar: exactly full, 100% up to the 1% of surface tension before it spills)
@@ -965,10 +965,10 @@ const EVENT_GAP = 0.5, SAFE_LEVEL = 90, REACT = 0.6, EV_START = 10, GUIDE_T = 3;
 const STAGES = [
   { line: true, pct: true, bar: true, cut: 'open', zoom: true, conc: 0 },
   { line: false, pct: false, bar: true, cut: 'shut', zoom: true, conc: 1 },
-  { line: false, pct: false, bar: false, cut: 'hidden', zoom: true, conc: 1 },
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: true, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 2 },
-  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 2 },
-  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 4 }
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 3 },
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 5 }
 ];
 // When events come: by time, not by how full the jar is. Once a jar passes EV_START (10%) its event clock runs while
 // water is going in. Each jar has one repeat time (EV_EVERY: seconds of pouring from the previous event); what keeps
@@ -979,14 +979,17 @@ const STAGES = [
 //   - never the same kind of event twice in a row (see nextEventId)
 // No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
 // jar (the first jar is practice).
-// (A jar takes 10 s of steady pouring; from 10% to the brim that is about 2, 3, 3, 4-5 and 7-8 events in jars 2-6, more
-// when events slow the water, fewer when the slots for events at once are full.)
-const EV_EVERY = [0, 4, 3.5, 3, 2.0, 1.2];
+// (A jar takes about 5.9 s of steady pouring, and with that much water in the air most players let go around 75-80%;
+// from 10% to there that is about 1-2, 2, 2-3, 3 and 4-5 events in jars 2-6, more when events take water out, fewer
+// when the slots for events at once are full.)
+const EV_EVERY = [0, 3, 2.5, 2, 1.6, 1.2];
 const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2], EV_BURST_JARS = [5];   // jar index: 5 = the sixth
 // How likely each kind is to be picked next: every kind the same (v52: 'water' events, which take water out of the jar,
 // were twice as likely before).
 const EV_WEIGHT = { water: 1, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persist: 1 };
-const PACE_BASE = 1.0, PACE_MAX = 1.7, RAISE_PACE = 1.0; // events at natural speed; they hurry only when others are queued behind them
+// events play at PACE_BASE (v54: 1/0.6, each 40% shorter, in step with the faster water); queued ones hurry them up to
+// PACE_MAX times that. Water an event moves over its own time is counted per event-second (see camelActor, streamActor)
+const PACE_BASE = 1 / 0.6, PACE_MAX = 1.7, RAISE_PACE = PACE_BASE;
 const ZOOM_FROM = 60;
 const IB = 0.82, LIP = 0.05, WG = 40, WAVE_SCALE = 0.0045;
 const DROP_MAX = 1400;
@@ -3140,7 +3143,7 @@ function camelActor(j, { donkey = false, drink = 3.2, rate = 1.35 } = {}) {
       else if (stage === 'lower') { k = ease(Math.min(1, t / 0.8)); pose(k); if (t >= 0.8) { stage = 'drink'; t = 0; } }
       else if (stage === 'drink') {
         k = 1; pose(1); J[2].rotation.z += Math.sin(t * 9) * 0.06;
-        drainPct(j, pctOfFlow(j, rate * dt)); if (Math.random() < dt * 14) waveKick(j, j.x + rand(-0.05, 0.05), j.z + rand(-0.05, 0.05), rand(-1.2, 0.6));
+        drainPct(j, pctOfFlow(j, rate * dt / PACE_BASE)); if (Math.random() < dt * 14) waveKick(j, j.x + rand(-0.05, 0.05), j.z + rand(-0.05, 0.05), rand(-1.2, 0.6));
         gulp -= dt; if (gulp <= 0) { gulp = 0.55; audio.gulp(); if (gulps++ % 2 === 0) say('꿀꺽', V3(j.x + 0.35, j.H + 0.45, j.z + 0.1), 'cool small', { life: 1.1 }); }
         if (t >= drink) { stage = 'raise'; t = 0; k0 = 1; }
       } else if (stage === 'raise') { k = k0 * (1 - ease(Math.min(1, t / 0.7))); pose(k); if (t >= 0.7) { stage = 'turn'; t = 0; } }
@@ -3594,7 +3597,7 @@ function streamActor(j, { from, rate, dur }) {
       }
       if (t > IN && t < IN + dur) {
         if (!said) { said = true; say(from === 'rock' ? '콸콸!' : '같이 부어요!', from === 'rock' ? V3(src.x, 1.0, src.z) : V3(src.x, 1.9, src.z), 'cool', { life: 1.3 }); }
-        acc += dt * EMIT * rate; while (acc >= 1) { acc -= 1; const v = aimAt(src, j, 0.9, 0.02), k = Math.random() * Math.min(dt, 0.1); addDrop({ x: src.x + v.vx * k, y: src.y + v.vy * k - 0.5 * G * k * k, z: src.z + v.vz * k, vx: v.vx, vy: v.vy - G * k, vz: v.vz, r: rand(0.014, 0.02), vol: j.f / EMIT, k: 3, j: j.i, life: 9 }); }
+        acc += dt * EMIT * rate; while (acc >= 1) { acc -= 1; const v = aimAt(src, j, 0.9, 0.02), k = Math.random() * Math.min(dt, 0.1); addDrop({ x: src.x + v.vx * k, y: src.y + v.vy * k - 0.5 * G * k * k, z: src.z + v.vz * k, vx: v.vx, vy: v.vy - G * k, vz: v.vz, r: rand(0.014, 0.02), vol: j.f / EMIT / PACE_BASE, k: 3, j: j.i, life: 9 }); }
       }
       if (t > IN + dur + 0.6 && from === 'rock') obj.position.y = lerp(0.05, -0.7, ease(Math.min(1, (t - IN - dur - 0.6) / 0.9)));
       if (t > IN + dur + 2.4) { this.end(); return false; }
@@ -4343,22 +4346,22 @@ const DEFS = {
   rain: { cat: 'raise', delay: 0.3, name: '쏴아, 소나기', sub: '빗물이 저절로 들어가요', raise: () => 6, scalable: true, make: (j, s) => rainActor(j, 6 * s) },
   stone: { cat: 'raise', delay: 2.8, name: '아이가 돌을 던졌어요', sub: '돌이 물을 밀어 올려요', raise: () => 8, scalable: true, make: (j, s) => plopActor(j, { kind: 'stone', pct: rand(5, 8) * s }) },
   frog: { cat: 'raise', delay: 1.8, name: '퐁당, 개구리', sub: '물이 조금 늘어요', raise: () => 2, make: j => plopActor(j, { kind: 'frog', pct: 2 }) },
-  second: { cat: 'raise', delay: 1.5, name: '다른 하인이 같이 부어요', sub: '물이 두 배로 들어가요 (요 2:7)', raise: j => pctOfFlow(j, 1.2), scalable: true, make: (j, s) => streamActor(j, { from: 'servant', rate: 0.8, dur: 1.5 * s }) },
-  moses: { cat: 'raise', delay: 1.1, name: '반석에서 물이 나와요', sub: '물이 더 들어가요 (출 17:6)', raise: j => pctOfFlow(j, 1.6), scalable: true, make: (j, s) => streamActor(j, { from: 'rock', rate: 0.8, dur: 2.0 * s }) },
+  second: { cat: 'raise', delay: 1.5, name: '다른 하인이 같이 부어요', sub: '물이 두 배로 들어가요 (요 2:7)', raise: j => pctOfFlow(j, 1.2 / PACE_BASE), scalable: true, make: (j, s) => streamActor(j, { from: 'servant', rate: 0.8, dur: 1.5 * s }) },
+  moses: { cat: 'raise', delay: 1.1, name: '반석에서 물이 나와요', sub: '물이 더 들어가요 (출 17:6)', raise: j => pctOfFlow(j, 1.6 / PACE_BASE), scalable: true, make: (j, s) => streamActor(j, { from: 'rock', rate: 0.8, dur: 2.0 * s }) },
   gideon: { cat: 'raise', delay: 1.4, name: '기드온의 양털', sub: '이슬을 짜서 부어 줘요 (삿 6:38)', raise: () => 4, scalable: true, make: (j, s) => fleeceActor(j, 4 * s) },
   rebekah: { cat: 'raise', delay: 1.8, name: '리브가가 물을 부어 줘요', sub: '(창 24:20)', raise: () => 9, scalable: true, make: (j, s) => rebekahActor(j, 3 * s) },
   // jet: the stream is knocked about
   gust: { cat: 'jet', name: '휘익, 돌풍', sub: '물줄기가 옆으로 날려요', cls: 'warn', make: j => windActor(j, { x: 3.6 }) },
   headwind: { cat: 'jet', name: '맞바람이 불어요', sub: '물이 짧게 떨어져요', cls: 'warn', make: j => windActor(j, { z: 3.0 }) },
   whirl: { cat: 'jet', name: '회오리바람', sub: '물줄기가 빙글빙글', cls: 'warn', make: j => windActor(j, { swirl: 3.2 }) },
-  burstSkin: { cat: 'jet', delay: 0.75, name: '부대가 터지기 직전', sub: '물이 확 쏟아져요 (마 9:17)', cls: 'warn', raise: j => pctOfFlow(j, 1.5), scalable: true, make: (j, s) => burstActor(j, s) },
+  burstSkin: { cat: 'jet', delay: 0.75, name: '부대가 터지기 직전', sub: '물이 확 쏟아져요 (마 9:17)', cls: 'warn', raise: j => pctOfFlow(j, 1.5 / PACE_BASE), scalable: true, make: (j, s) => burstActor(j, s) },
   swapSkin: { cat: 'jet', name: '부대가 비었어요', sub: '새 부대로 바꾸는 중', cls: 'warn', make: j => swapActor(j) },
   drums: { cat: 'jet', name: '잔치 북소리', sub: '물이 장단에 맞춰 끊겨요', make: j => drumsActor(j) },
   servant: { cat: 'jet', name: '하인이 지나가요', sub: '물줄기가 가려져요', make: j => crossActor(j, { n: 1, dur: 3.4 }) },
   procession: { cat: 'jet', name: '보라 신랑이로다', sub: '행렬이 지나가요 (마 25:6)', make: j => crossActor(j, { n: 4, torch: true, dur: 3.0 }) },
   doves: { cat: 'jet', name: '푸드덕, 비둘기 떼', sub: '물방울이 튕겨 나가요', make: j => birdsActor(j) },
   dog: { cat: 'jet', name: '멍멍! 개가 짖어요', sub: '깜짝 놀라 조준이 흔들려요', make: j => dogActor(j) },
-  sneeze: { cat: 'jet', delay: 1.1, name: '에… 에…', sub: '물이 한 번 크게 뿜어져요', raise: j => pctOfFlow(j, 0.4), scalable: true, make: (j, s) => sneezeActor(j, s) },
+  sneeze: { cat: 'jet', delay: 1.1, name: '에… 에…', sub: '물이 한 번 크게 뿜어져요', raise: j => pctOfFlow(j, 0.4 / PACE_BASE), scalable: true, make: (j, s) => sneezeActor(j, s) },
   sleepy: { cat: 'jet', name: '밤이 깊어 졸려요', sub: '물줄기가 약해져요 (행 20:9)', make: j => sleepyActor(j) },
   bats: { cat: 'jet', name: '박쥐 떼가 날아요', sub: '물줄기 사이로 휙휙', make: j => batsActor(j) },
   ball: { cat: 'jet', name: '아이들의 공놀이', sub: '공이 물줄기를 가로질러요', make: j => ballActor(j) },
@@ -4462,7 +4465,7 @@ function canFire(j) {
 }
 function tryFire(e, j) {
   let id = e.id, s = 1;
-  const lvl = levelPct(j), room = SAFE_LEVEL - (lvl + inAir(j) / capVol(j) * 100 + pctOfFlow(j, REACT + (DEFS[id].delay || 0)));
+  const lvl = levelPct(j), room = SAFE_LEVEL - (lvl + inAir(j) / capVol(j) * 100 + pctOfFlow(j, REACT + (DEFS[id].delay || 0) / RAISE_PACE));
   const r = raiseOf(id, j);
   if (r > 0 && r > room) {
     if (DEFS[id].scalable && room / r >= 0.35) s = room / r;
@@ -4488,7 +4491,7 @@ function tryFire(e, j) {
 function updatePace(j) {
   // an event that's due but can't start (every slot busy) hurries the running ones a little, more the longer it waits
   const late = levelPct(j) >= EV_START ? j.evClock - j.evNext : 0;
-  st.pace = clamp(PACE_BASE + (late > 0 ? 0.2 + late * 0.1 : 0), PACE_BASE, PACE_MAX);
+  st.pace = PACE_BASE * clamp(1 + (late > 0 ? 0.2 + late * 0.1 : 0), 1, PACE_MAX);
 }
 function clearFading() { for (const a of st.fading) if (a.end) a.end(); st.fading = []; }
 function dropEv(ev, keepVisual) {
@@ -4785,7 +4788,7 @@ function playStep(dt, rdt) {
   skinState.swell = 0; skinState.sag = 0; j.rockX = 0; j.rockZ = 0;
   updateNozzle(); updatePace(j);
   // lasting states (crack, holey skin, tilt, torn mouth)
-  for (let k = st.persist.length - 1; k >= 0; k--) if (!st.persist[k].actor.update(dt, rdt)) { const e = st.persist.splice(k, 1)[0]; if (e.actor.end) e.actor.end(); }
+  for (let k = st.persist.length - 1; k >= 0; k--) if (!st.persist[k].actor.update(dt * PACE_BASE, rdt)) { const e = st.persist.splice(k, 1)[0]; if (e.actor.end) e.actor.end(); }
   if (j.holey) fx.flowMul *= 0.6;
   for (const ev of st.evs.slice()) {
     ev.t += dt; const r = ev.actor.update(dt * (ev.def.raise ? RAISE_PACE : st.pace), rdt);
