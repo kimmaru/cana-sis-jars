@@ -460,6 +460,154 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .board-heading{margin-bottom:8px}.board.home-board .board-heading h2{font-size:30px}.board-caption{margin-top:3px;font-size:12px}.board.home-board .list li{min-height:40px;padding:5px 2px;gap:8px}.board.home-board .rk{font-size:23px}.board.home-board .nm{font-size:17px}.board.home-board .nm small{font-size:11px;margin-top:1px}.board.home-board .sc{font-size:27px}.board.home-board .list .empty{min-height:70px;padding:10px;font-size:17px}.board.home-board .board-actions{margin-top:8px;padding-top:5px;gap:8px}.board.home-board .text-btn{min-height:32px;font-size:12px;padding:4px 0}.board.home-board .note{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.start .btn-start,.start .name{transition:none}}
+/* ===== phones (v32) ===== Only touch screens match anything below ((hover:none) and (pointer:coarse)): a desktop or a
+   laptop with a mouse or trackpad never does, so the layout above is theirs untouched.
+   PP = a phone held upright (600px wide or less), PL = a phone on its side (500px tall or less). Tablets only get the
+   touch wording and the pause button. */
+.tc{display:none}
+.icon-btn.tc-btn{display:none}
+@media (hover:none) and (pointer:coarse){
+  .kb{display:none}.tc{display:inline}
+  body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  .ui button{touch-action:manipulation}
+  .icon-btn.tc-btn{display:grid}
+  .ui:has(>.start:not([hidden])) .icon-btn.tc-btn{display:none}
+}
+/* both phone shapes */
+@media (hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:600px),(hover:none) and (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  /* sound / full screen / pause go top-left once the results are up (the cards take the bottom) */
+  .ui:has(>.board.ingame:not([hidden])) .corner{top:max(10px,env(safe-area-inset-top,0px));bottom:auto}
+  /* the result and name cards: the same content, tighter */
+  .result{padding:12px 14px 10px;gap:3px}
+  .r-kicker{font-size:15px}
+  .r-jars{margin:2px 0 4px;padding:4px 0;gap:4px}
+  .rj{padding:2px 1px}
+  .rj b{font-size:16px}
+  .rj span,.rj small{font-size:10px}
+  .r-water{margin:0;font-size:13px}
+  .r-rank{margin:2px 0 4px;font-size:17px}
+  .result .result-actions{margin-top:6px}
+  .result .btn-next{font-size:16px;padding:.55em 1.2em}
+  .result .text-btn{font-size:13px;padding:8px 11px}
+  .name-card{gap:6px}
+  .nc-rank{font-size:36px}
+  .nc-main{font-size:15px}
+  .name-card .name{font-size:18px;padding:9px 8px}
+  .name-card .name::placeholder{font-size:14px}
+  /* the rows tied with fifth go inside the board, under the list (which scrolls), instead of hanging off the screen */
+  .board.home-board{display:flex;flex-direction:column}
+  .board.home-board .board-content{flex:1 1 auto;min-height:0;height:auto}
+  .board.home-board .board-tail{position:static;flex:none;margin:6px 0 0;padding:5px 12px 7px}
+  .board.home-board .board-tail li{padding:3px 2px}
+  .board.home-board .board-tail .rk{font-size:17px}.board.home-board .board-tail .nm{font-size:15px}.board.home-board .board-tail .sc{font-size:19px}
+  .board.home-board .note{max-width:none}
+  .prompt{font-size:13px}
+}
+/* PP: phone held upright */
+@media (hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+  /* how-to: the five cards on one screen, no scrolling (a tap anywhere starts the count, as Space does) */
+  .guide{padding:calc(max(10px,env(safe-area-inset-top,0px)) + 2px) max(10px,env(safe-area-inset-right,0px)) calc(var(--go-room) + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));--go-room:62px}
+  .g-read{height:100%;max-height:none;overflow:hidden;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr 1.1fr .9fr;grid-auto-rows:auto;grid-template-areas:"a a" "b b" "c d" "e e";gap:8px}
+  .g-card{padding:12px 12px 10px;gap:6px;border-radius:8px}
+  .g-card.ga,.g-card.row{flex-direction:row;align-items:stretch;text-align:left}
+  .g-card.row.rev{flex-direction:row-reverse}
+  .g-card.ga .g-ill,.g-card.row .g-ill{width:auto;min-height:0}
+  .g-card.ga .g-txt{flex:1.25 1 0;min-width:0;justify-content:center}
+  .g-no{font-size:14px}
+  .g-card .g-h{font-size:clamp(13px,min(4.3vw,2.6svh),19px)}
+  .g-card.ga .g-h{font-size:clamp(16px,min(5.6vw,3.3svh),24px)}
+  .g-card.gb .g-h{font-size:clamp(15px,min(5.1vw,3svh),22px)}
+  .g-card .g-s{font-size:clamp(11px,min(3.2vw,1.95svh),14px)}
+  .g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(11px,min(3.5vw,2.15svh),15px)}
+  .g-ill.pour .key{font-size:clamp(11px,3.3vw,14px);min-width:0;padding:.5em .8em;letter-spacing:.08em}
+  .g-badge{font-size:clamp(18px,6vw,26px)}.g-badge.bad{font-size:clamp(22px,7.4vw,32px)}
+  .g-go{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 4px);font-size:15px}
+  .g-go .key{font-size:13px}.g-go small{font-size:12px}
+  /* playing: the event scroll at the very top, smaller; the transformation tag low on the right, above the prompt */
+  .top{top:calc(max(8px,env(safe-area-inset-top,0px)) + 2px);width:calc(100vw - 20px);min-width:0}
+  .b-kicker{font-size:11px;letter-spacing:.12em}
+  .bpad #banner-main{font-size:clamp(19px,6vw,26px)}
+  .bpad #banner-sub{font-size:clamp(12px,3.6vw,15px)}
+  .banner .paper{padding:.4em 1.3em .55em}
+  .evlist{gap:6px}
+  .evlist li{font-size:clamp(13px,3.9vw,16px)}
+  .tf-tag{right:max(12px,env(safe-area-inset-right,0px));top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 104px);max-width:46vw}
+  .tf-paper{padding:.45em .8em .55em}
+  .tf-tag b{font-size:clamp(16px,5vw,21px)}.tf-k{font-size:11px}.tf-tag small{font-size:12px}
+  .prompt{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 52px)}
+  /* the jar's score: sized by the width, a little left of centre so the bonus beside it stays on screen */
+  .jres{left:41%;top:calc(max(14px,env(safe-area-inset-top,0px)) + 7svh)}
+  .jres-no{font-size:14px}
+  .jres b{font-size:clamp(84px,27vw,124px)}
+  .jres-stamp{font-size:clamp(28px,8.5vw,40px)}
+  .jres.t3 .jres-stamp{font-size:clamp(31px,9.5vw,44px)}
+  /* results: one column from the bottom up - board, result card, then the total in the room left above them. While a
+     name is asked for, the name card goes to the top (clear of the keyboard) and the total sits between it and the board */
+  .tally{top:calc(max(14px,env(safe-area-inset-top,0px)) + 8px)}
+  .ui:has(>.board.ingame:not([hidden])){display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding-top:calc(max(14px,env(safe-area-inset-top,0px)) + 18svh)}
+  .ui:has(>.board.ingame:not([hidden])):has(>.name-card:not([hidden])){padding-top:max(12px,env(safe-area-inset-top,0px))}
+  .board.home-board.ingame{position:relative;order:2;flex:0 1 auto;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:auto;height:auto;min-height:0;max-height:46svh;margin:0;padding:14px 16px 10px;overflow-y:auto;overscroll-behavior:contain}
+  .ui:has(>.board.ingame:not([hidden])):has(>.name-card:not([hidden])) .board.home-board.ingame{margin-top:18svh}
+  .board.home-board.ingame .board-content{min-height:150px}
+  .board.home-board.ingame .board-heading{margin-bottom:6px}
+  .board.home-board.ingame .board-heading h2{font-size:22px}
+  .board.home-board.ingame .board-group{margin-top:2px;font-size:13px}
+  .board.home-board.ingame .list li{min-height:0;padding:6px 2px;gap:10px;grid-template-columns:28px minmax(0,1fr) auto}
+  .board.home-board.ingame .rk{font-size:20px}
+  .board.home-board.ingame .nm{font-size:17px}
+  .board.home-board.ingame .nm small{font-size:11px;margin-top:1px}
+  .board.home-board.ingame .sc{font-size:23px}
+  .board.home-board.ingame .list .empty{min-height:60px;padding:10px;font-size:16px}
+  .board.home-board.ingame .board-actions{margin-top:6px;padding-top:5px}
+  .board.home-board.ingame .note{font-size:11px}
+  .result{position:relative;order:1;flex:none;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:auto;max-width:none;margin:0}
+  .result.name-card{order:0;margin-bottom:auto}
+}
+/* PL: phone on its side */
+@media (hover:none) and (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  /* how-to: the desktop's uneven grid, squeezed to the phone's height (a phone under 760px wide must not get the
+     scrolling two-column list: a finger can't scroll it, a tap there starts the game) */
+  .guide{padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) var(--go-room) max(10px,env(safe-area-inset-left,0px));--go-room:52px}
+  .g-read{height:100%;max-height:none;overflow:hidden;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-rows:auto;grid-template-areas:"a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a d d d e e e e" "a a a a a d d d e e e e" "a a a a a d d d e e e e";gap:8px}
+  .g-card{padding:10px 10px 8px;gap:4px;border-radius:8px}
+  .g-card.row{flex-direction:row;align-items:stretch;text-align:left}
+  .g-card.row.rev{flex-direction:row-reverse}
+  .g-card.row .g-ill{width:auto;min-height:0}
+  .g-no{font-size:13px}
+  .g-card .g-h{font-size:clamp(12px,4.2svh,17px)}
+  .g-card.ga .g-h{font-size:clamp(15px,5.6svh,22px)}
+  .g-card.gb .g-h{font-size:clamp(14px,5svh,20px)}
+  .g-card .g-s{font-size:clamp(10px,3.1svh,12px)}
+  .g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(11px,3.5svh,14px)}
+  .g-ill.pour .key{font-size:clamp(11px,3.8svh,15px);min-width:0;padding:.5em .9em;letter-spacing:.1em}
+  .g-badge{font-size:clamp(16px,6svh,24px)}.g-badge.bad{font-size:clamp(20px,7.5svh,30px)}
+  .g-go{bottom:max(8px,env(safe-area-inset-bottom,0px));font-size:14px}
+  .g-go .key{font-size:12px}.g-go small{font-size:11px}
+  /* playing: a lower event scroll, the transformation tag under it on the right, the jar's score by the height */
+  .top{top:max(6px,env(safe-area-inset-top,0px));width:min(620px,calc(100vw - 48px));min-width:0}
+  .b-kicker{font-size:10px;letter-spacing:.12em}
+  .bpad{padding:0 0 6px}
+  .bpad #banner-main{font-size:clamp(16px,5.4svh,22px)}
+  .bpad #banner-sub{font-size:clamp(11px,3.4svh,14px)}
+  .banner .paper{padding:.35em 1.5em .5em}
+  .evlist{gap:6px}
+  .evlist li{font-size:clamp(12px,3.6svh,15px)}
+  .tf-tag{right:max(14px,env(safe-area-inset-right,0px));top:clamp(112px,38svh,170px);max-width:min(240px,26vw)}
+  .tf-paper{padding:.4em .8em .5em}
+  .tf-tag b{font-size:clamp(15px,4.8svh,20px)}.tf-k{font-size:10px}.tf-tag small{font-size:11px}
+  .jres{top:5%}
+  .jres-no{font-size:13px}
+  .jres b{font-size:clamp(96px,34svh,150px)}
+  .jres-stamp{font-size:clamp(40px,12.5svh,60px)}
+  .jres.t3 .jres-stamp{font-size:clamp(44px,14svh,68px)}
+  /* results: the board on the right as before; the result card bottom-left, the name card top-left (above the
+     keyboard); the total in the tallest strip left between them */
+  .result{left:max(12px,env(safe-area-inset-left,0px));right:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));transform:none;width:calc(52vw - 24px - env(safe-area-inset-left,0px));max-width:none;padding:10px 14px 9px}
+  .result.name-card{top:max(10px,env(safe-area-inset-top,0px));bottom:auto}
+  .r-kicker{font-size:14px}.rj b{font-size:15px}.r-water{font-size:12px}.r-rank{font-size:15px;margin:1px 0 3px}
+  .result .btn-next{font-size:14px}.result .text-btn{font-size:12px;padding:7px 10px}
+  .nc-rank{font-size:28px}.nc-main{font-size:13px}.name-card .name{font-size:16px;padding:7px 8px}
+}
 </style>
 
 <canvas id="gl" aria-label="밤의 혼인 잔치 마당에 놓인 돌항아리 여섯"></canvas>
@@ -505,8 +653,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
     <div id="guide-read" class="g-read">
       <ol class="g-cards">
         <li class="g-card ga"><span class="g-no">1</span>
-          <div class="g-ill pour" aria-hidden="true"><span class="key">SPACE</span><span class="g-drops"><i></i><i></i><i></i></span><svg viewBox="0 -60 220 322" aria-hidden="true"><rect x="100" y="-60" width="20" height="104" rx="10" fill="#7fd3e6"/><rect x="106" y="-60" width="5" height="100" rx="2.5" fill="#c9f1fa" opacity=".8"/><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="141" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg></div>
-          <div class="g-txt"><b class="g-h">스페이스바를 꾹 <em>누르고 있는 동안</em><br>물이 나와요</b><span class="g-s">손을 떼면 그 항아리는 끝나요</span></div></li>
+          <div class="g-ill pour" aria-hidden="true"><span class="key"><span class="kb">SPACE</span><span class="tc">꾹 누르기</span></span><span class="g-drops"><i></i><i></i><i></i></span><svg viewBox="0 -60 220 322" aria-hidden="true"><rect x="100" y="-60" width="20" height="104" rx="10" fill="#7fd3e6"/><rect x="106" y="-60" width="5" height="100" rx="2.5" fill="#c9f1fa" opacity=".8"/><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="141" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg></div>
+          <div class="g-txt"><b class="g-h"><span class="kb">스페이스바를</span><span class="tc">화면을</span> 꾹 <em>누르고 있는 동안</em><br>물이 나와요</b><span class="g-s">손을 떼면 그 항아리는 끝나요</span></div></li>
         <li class="g-card gb row"><span class="g-no">2</span>
           <div class="g-ill"><svg viewBox="-20 0 260 262" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="230" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><ellipse cx="110" cy="31" rx="44" ry="11" fill="#7fd3e6"/><ellipse cx="110" cy="29" rx="30" ry="6" fill="#c9f1fa"/><path d="M70 36 C52 58 40 86 34 120 L42 122 C50 90 62 62 80 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M150 36 C168 58 180 86 186 120 L178 122 C170 90 158 62 140 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M28 150 q6 12 0 18 q-6 -6 0 -18Z M192 168 q6 12 0 18 q-6 -6 0 -18Z" fill="#7fd3e6"/><ellipse cx="110" cy="248" rx="98" ry="10" fill="#7fd3e6" opacity=".55"/></svg><b class="n3d g-badge bad" aria-hidden="true">0점</b></div>
           <div class="g-txt"><b class="g-h">넘치면<br>그 항아리는 <em class="bad">0점</em></b><span class="g-s">100%를 넘기는 순간<br>바로 끝나요</span></div></li>
@@ -532,7 +680,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
         </svg></div>
           <div class="g-txt"><b class="g-h"><em>1~5등</em>은<br>경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></div></li>
       </ol>
-      <button id="guide-go" class="g-go" type="button"><span class="key">SPACE</span><span class="g-go-t">누르면 시작해요<small>3초 뒤 시작</small></span></button>
+      <button id="guide-go" class="g-go" type="button"><span class="key"><span class="kb">SPACE</span><span class="tc">터치</span></span><span class="g-go-t"><span class="kb">누르면</span><span class="tc">하면</span> 시작해요<small>3초 뒤 시작</small></span></button>
     </div>
     <b id="guide-num" class="n3d g-num" data-v="3" aria-live="assertive" hidden>3</b>
   </div>
@@ -561,6 +709,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   <div class="corner">
     <button id="btn-sound" class="icon-btn" type="button" aria-pressed="true" aria-label="소리 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="snd-wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
     <button id="btn-full" class="icon-btn" type="button" aria-label="전체 화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="btn-pause" class="icon-btn tc-btn" type="button" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
   </div>
 </div>
 <dialog id="pause-menu" class="menu-dialog" aria-labelledby="menu-title"><h2 id="menu-title">잠깐 멈췄어요</h2><p>처음으로 가면 이번 판은 끝나요</p><div class="menu-actions"><button id="btn-resume" class="btn-next" type="button">이어서 하기</button><button id="btn-home" class="text-btn" type="button">처음으로</button></div></dialog>
@@ -629,6 +778,12 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.f
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// touch screens, and phones among them: the same queries as the touch @media blocks in the CSS. A desktop or a laptop
+// (mouse or trackpad) never matches them, so none of the phone branches below runs there. .matches stays live.
+const mq = q => window.matchMedia ? matchMedia(q) : { matches: false };
+const TOUCH = mq('(hover: none) and (pointer: coarse)');
+const PHONE_TALL = mq('(hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px)');
+const PHONE = mq('(hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px)');
 
 // All presets keep the original resolution, model/texture detail and water refraction.
 // ?quality=low / high changes only decorative lighting, shadows and bloom.
@@ -2291,7 +2446,8 @@ const tally = {
     // centred in the room left of the leaderboard, as wide as that room
     this.m = tallyMeasure(); const H = innerHeight, top = 12 + this.m.kh, r = boardRoom();
     this.setX((r.L + r.R) / 2);
-    this.plan = TALLY_SIZE.map(s0 => tallyFit(this.m, s0, top, H - 12, r.R - r.L));
+    const b = PHONE.matches ? phoneBand(r.L, r.R, this.m) : null;
+    this.plan = TALLY_SIZE.map(s0 => b ? tallyFit(this.m, s0, b.top, b.bottom, r.R - r.L) : tallyFit(this.m, s0, top, H - 12, r.R - r.L));
   },
   setX(x) { D.tally.style.setProperty('--tx', `${Math.round(x)}px`); this.cc = null; },
   place(lvl) { if (this.plan) tallyApply(this.plan[Math.min(lvl, this.plan.length - 1)]); },
@@ -2299,6 +2455,7 @@ const tally = {
   placeResult() {
     // above the result card (or the name card), in the room left of the board
     if (!this.m) return;
+    if (PHONE.matches) { const r = boardRoom(), b = phoneBand(r.L, r.R, this.m); this.setX((r.L + r.R) / 2); tallyApply(tallyFit(this.m, TALLY_SIZE[Math.min(this.lvl, TALLY_SIZE.length - 1)], b.top, b.bottom, r.R - r.L)); return; }
     const top = 12 + this.m.kh, c = (D.result.hidden ? D['name-card'] : D.result).getBoundingClientRect(), r = boardRoom();
     const bottom = Math.max(top + this.m.h1 * 1.2, c.top - 14);
     this.setX((r.L + r.R) / 2);
@@ -4500,6 +4657,9 @@ $('#btn-export').addEventListener('click', exportScores);
 $('#btn-next').addEventListener('click', () => nextPlayer());
 $('#btn-sound').addEventListener('click', e => { const m = !audio.isMuted(); audio.setMuted(m); e.currentTarget.setAttribute('aria-pressed', String(!m)); e.currentTarget.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기'); document.getElementById('snd-wave').style.display = m ? 'none' : ''; });
 $('#btn-full').addEventListener('click', () => { const d = document; if (d.fullscreenElement) { if (d.exitFullscreen) d.exitFullscreen().catch(() => {}); } else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); });
+// touch screens: a pause button stands in for Esc; a browser without full screen (iPhone) doesn't show that button
+$('#btn-pause').addEventListener('click', e => { e.currentTarget.blur(); if (st.paused) resumeGame(); else pauseGame(); });
+if (TOUCH.matches && !(document.fullscreenEnabled && document.documentElement.requestFullscreen)) $('#btn-full').hidden = true;
 
 // ============================================================ resize and frame timing
 const viewportSize = { w: 0, h: 0 };
@@ -4649,6 +4809,7 @@ function renderBoard() {
 }
 function boardRoom() {
   // the free strip left of the board (x from, x to), from the layout (no transforms: the board may still be sliding in)
+  if (PHONE_TALL.matches && !D.board.hidden) return { L: 12, R: innerWidth - 12 };   // upright phone: the board is under the total
   const W = innerWidth, bl = D.board.hidden ? W : D.board.offsetLeft;
   return { L: 12, R: Math.max(W * 0.4, Math.min(W - 12, bl - 16)) };
 }
@@ -4659,6 +4820,20 @@ function boardSideOffset() {
   const perPx = 2 * g.pos.distanceTo(g.look) * Math.tan(THREE.MathUtils.degToRad(g.fov) / 2) / H;
   return Math.max(0, (W / 2 - (r.L + r.R) / 2) * perPx);
 }
+function phoneBand(L, R, m) {
+  // phones: the tallest strip of screen between x = L and R that the board and the result / name cards leave free, for
+  // the total and its kicker; the first strip starts where the total sits by itself
+  const H = innerHeight, cut = [D.board, D.result, D['name-card']].filter(e => !e.hidden).map(e => e.getBoundingClientRect())
+    .filter(q => q.height > 0 && q.right > L && q.left < R).sort((a, b) => a.top - b.top);
+  let top = Math.max(12 + m.kh, m.y0 - m.h1 / 2), best = null;
+  for (const q of cut.concat({ top: H, bottom: H })) {
+    const b = { top, bottom: q.top - 12 };
+    if (!best || b.bottom - b.top > best.bottom - best.top) best = b;
+    top = Math.max(top, q.bottom + 12 + m.kh);
+  }
+  best.bottom = Math.max(best.bottom, best.top + m.h1 * 0.6);
+  return best;
+}
 function liftBoard() {
   // keep the tied rows on screen: if the tail would run off the bottom, the board rises by that much (not past the top)
   const b = D.board, t = D['board-tail'];
@@ -4668,6 +4843,13 @@ function liftBoard() {
   if (over > 0 && room > 0) b.style.setProperty('--lift', `${Math.round(Math.min(over, room))}px`);
 }
 window.addEventListener('resize', () => { liftBoard(); st.camSide = boardSideOffset(); });
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => {
+    if (!PHONE.matches || !tally.started) return;
+    if (st.mode === 'result' || st.naming) tally.placeResult(); else if (st.mode === 'finale') { tally.replan(); tally.place(tally.lvl); }
+  });
+  for (const el of [D.board, D.result, D['name-card']]) ro.observe(el);
+}
 function boardBurst(rect) {
   // a ring of sparks around the row that just landed
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, cols = ['#ffd27a', '#fff3c4', '#ffb347', '#ffffff'];
