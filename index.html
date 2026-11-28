@@ -964,7 +964,7 @@ const EVENT_GAP = 0.5, SAFE_LEVEL = 90, REACT = 0.6, EV_START = 10, GUIDE_T = 3;
 // fading with it; from jar 3 on only the outside of the jar
 const STAGES = [
   { line: true, pct: true, bar: true, cut: 'open', zoom: true, conc: 0 },
-  { line: false, pct: false, bar: true, cut: 'shut', zoom: true, conc: 2 },
+  { line: false, pct: false, bar: true, cut: 'shut', zoom: true, conc: 1 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: true, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 3 },
@@ -981,9 +981,9 @@ const STAGES = [
 // No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
 // jar (the first jar is practice).
 // (A jar takes about 5.9 s of steady pouring, and with the water in the air most players let go around 85%, about
-// 5 s of pouring; that is about 2, 3, 3-4, 5 and 10 events in jars 2-6, more when events take water out (they make
+// 5 s of pouring; that is about 2, 3, 3-4, 3-4 and 5 events in jars 2-6, more when events take water out (they make
 // the pour longer), fewer for a player who lets go early or when the slots for events at once are full.)
-const EV_EVERY = [0, 2.6, 1.8, 1.5, 1.1, 0.6];
+const EV_EVERY = [0, 2.6, 1.8, 1.5, 1.5, 1.1];
 const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2], EV_BURST_JARS = [5];   // jar index: 5 = the sixth
 // How likely each kind is to be picked next: every kind the same (v52: 'water' events, which take water out of the jar,
 // were twice as likely before).
@@ -991,6 +991,8 @@ const EV_WEIGHT = { water: 1, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persis
 // events play at PACE_BASE (v54: 1/0.6, each 40% shorter, in step with the faster water); queued ones hurry them up to
 // PACE_MAX times that. Water an event moves over its own time is counted per event-second (see camelActor, streamActor)
 const PACE_BASE = 1 / 0.6, PACE_MAX = 1.7, RAISE_PACE = PACE_BASE;
+// (v57) each event also has its own speed, DEFS[id].spd: its slot-holding part lasts about 1.2 s (see patch57)
+const evSpd = def => def.spd || 1;
 const ZOOM_FROM = 60;
 const IB = 0.82, LIP = 0.05, WG = 40, WAVE_SCALE = 0.0045;
 const DROP_MAX = 1400;
@@ -2708,13 +2710,13 @@ const banner = {
     const [label, cls] = kindOf(def);
     setText(D['banner-kicker'], label); setText(D['banner-main'], def.name); setText(D['banner-sub'], def.sub || '');
     D.banner.className = 'banner ' + cls; D.bwrap.classList.add('show');
-    this.open = true; this.cur = def; this.shownAt = st.rt; this.until = st.rt + 3.0; audio.banner(def.kind || def.cat);
+    this.open = true; this.cur = def; this.shownAt = st.rt; this.until = st.rt + 1.8; audio.banner(def.kind || def.cat);
   },
   event(def, ev) { this.q.push({ def, ev }); this.step(); },
   sub(text, def) { if (this.cur === def) setText(D['banner-sub'], text); },
   hide() { D.bwrap.classList.remove('show'); this.open = false; this.cur = null; this.q = []; },
   step() {
-    if (this.q.length && (!this.open || st.rt - this.shownAt > 1.1)) {
+    if (this.q.length && (!this.open || st.rt - this.shownAt > 0.6)) {
       while (this.q.length > 1 && !isActive(this.q[0].ev)) this.q.shift();
       this.show(this.q.shift().def);
     } else if (this.open && st.rt > this.until) { D.bwrap.classList.remove('show'); this.open = false; this.cur = null; }
@@ -3132,24 +3134,24 @@ function camelActor(j, { donkey = false, drink = 3.2, rate = 1.35 } = {}) {
   const c = donkey ? makeCamel({ scale: 0.64, tint: 0x8f8a86, hump: 0, ears: 2.2 }) : makeCamel({});
   scene.add(c); const sc = c.scale.x, home = j.x + (donkey ? 1.0 : 1.45), J = c.userData.joints, raised = donkey ? [0.75, 0.4, 1.35] : [0.55, 0.35, 1.3];
   const drinkPose = camelIK(c, (j.x + 0.02 - home) / sc, (j.H - 0.07) / sc);
-  let stage = 'in', t = 0, k = 0, k0 = 0, gulp = 0.3, ph = 0, gulps = 0; const walkIn = donkey ? 1.5 : 2.0, fd = fader();
-  c.position.set(home + 5, 0, j.z); audio.grunt();
+  let stage = 'in', t = 0, k = 0, k0 = 0, gulp = 0.3, ph = 0, gulps = 0; const walkIn = donkey ? 0.7 : 0.9, fd = fader();
+  c.position.set(home + 2.4, 0, j.z); audio.grunt();
   const pose = v => { for (let i = 0; i < 3; i++) J[i].rotation.z = lerp(raised[i], drinkPose[i], v); };
   pose(0);
   return {
     release() { if (stage === 'in' || stage === 'lower' || stage === 'drink') { stage = 'raise'; t = 0; k0 = k; } return true; },
     update(dt) {
       t += dt; let walk = 0;
-      if (stage === 'in') { const u = Math.min(1, t / walkIn); walk = 1 - u * u; c.position.x = home + 5 * (1 - ease(u)); if (t >= walkIn) { stage = 'lower'; t = 0; } }
-      else if (stage === 'lower') { k = ease(Math.min(1, t / 0.8)); pose(k); if (t >= 0.8) { stage = 'drink'; t = 0; } }
+      if (stage === 'in') { const u = Math.min(1, t / walkIn); walk = 1 - u * u; c.position.x = home + 2.4 * (1 - ease(u)); if (t >= walkIn) { stage = 'lower'; t = 0; } }
+      else if (stage === 'lower') { k = ease(Math.min(1, t / 0.5)); pose(k); if (t >= 0.5) { stage = 'drink'; t = 0; } }
       else if (stage === 'drink') {
         k = 1; pose(1); J[2].rotation.z += Math.sin(t * 9) * 0.06;
         drainPct(j, pctOfFlow(j, rate * dt / PACE_BASE)); if (Math.random() < dt * 14) waveKick(j, j.x + rand(-0.05, 0.05), j.z + rand(-0.05, 0.05), rand(-1.2, 0.6));
         gulp -= dt; if (gulp <= 0) { gulp = 0.55; audio.gulp(); if (gulps++ % 2 === 0) say('꿀꺽', V3(j.x + 0.35, j.H + 0.45, j.z + 0.1), 'cool small', { life: 1.1 }); }
         if (t >= drink) { stage = 'raise'; t = 0; k0 = 1; }
-      } else if (stage === 'raise') { k = k0 * (1 - ease(Math.min(1, t / 0.7))); pose(k); if (t >= 0.7) { stage = 'turn'; t = 0; } }
-      else if (stage === 'turn') { c.rotation.y = Math.PI * ease(Math.min(1, t / 0.9)); walk = 0.6; if (t >= 0.9) { stage = 'out'; t = 0; } }
-      else if (stage === 'out') { const u = Math.min(1, t / 2.2); walk = 1; c.position.x = home + 5 * u * u; if (t >= 2.2) { removeObj(c); return false; } }
+      } else if (stage === 'raise') { k = k0 * (1 - ease(Math.min(1, t / 0.5))); pose(k); if (t >= 0.5) { stage = 'turn'; t = 0; } }
+      else if (stage === 'turn') { c.rotation.y = Math.PI * ease(Math.min(1, t / 0.5)); walk = 0.6; if (t >= 0.5) { stage = 'out'; t = 0; } }
+      else if (stage === 'out') { const u = Math.min(1, t / 1.0); walk = 1; c.position.x = home + 2.6 * u * u; if (t >= 1.0) { removeObj(c); return false; } }
       if (walk > 0) { ph += dt * 7.5 * Math.max(0.4, walk); for (const Lg of c.userData.legs) { Lg.hip.rotation.z = Math.sin(ph + Lg.ph) * 0.32 * walk; Lg.knee.rotation.z = Math.max(0, -Math.sin(ph + Lg.ph)) * 0.55 * walk; } }
       else for (const Lg of c.userData.legs) { Lg.hip.rotation.z *= 0.85; Lg.knee.rotation.z *= 0.85; }
       return stage === 'raise' || stage === 'turn' || stage === 'out' ? fd() : true;
@@ -3183,7 +3185,7 @@ function tenCamelsActor(j) {
 }
 function scoopActor(j, { tool = 'cup', times = 3, pct = 4, h = 1.68, kid = false, drink = false, robe = 0x3d3128, scarf = 0x6c5b44, word = '첨벙', drinkWord = '꿀꺽', hum = false, endWord = null } = {}) {
   const fxp = j.x + j.R + 0.3, fzp = j.z - 0.18;
-  const f = addFigure({ h, robe, scarf, kid }, fxp + 2.0, fzp - 0.3, j.x, j.z);
+  const f = addFigure({ h, robe, scarf, kid }, fxp + 1.1, fzp - 0.3, j.x, j.z);
   const vessel = makeVessel(tool); scene.add(vessel); if (tool === 'ladle') vessel.scale.setScalar(1.6); else vessel.scale.setScalar(1.35);
   const s = f.userData.s, arm = f.userData.arms[1], other = f.userData.arms[0];
   let t = 0, stage = 'in', count = 0, cyc = 0, leaveT = 0, scooped = false, ended = false; const fd = fader();
@@ -3194,8 +3196,8 @@ function scoopActor(j, { tool = 'cup', times = 3, pct = 4, h = 1.68, kid = false
     update(dt) {
       t += dt; let p = hold(), tip = 0;
       if (stage === 'in') {
-        const e = ease(Math.min(1, t / 1.4)); f.position.x = lerp(fxp + 2.0, fxp, e); f.position.z = lerp(fzp - 0.3, fzp, e); figureWalk(f, t * (1 - e * 0.6));
-        if (t >= 1.4) { stage = 'scoop'; cyc = 0; f.position.y = 0; }
+        const e = ease(Math.min(1, t / 0.8)); f.position.x = lerp(fxp + 1.1, fxp, e); f.position.z = lerp(fzp - 0.3, fzp, e); figureWalk(f, t * (1 - e * 0.6));
+        if (t >= 0.8) { stage = 'scoop'; cyc = 0; f.position.y = 0; }
       } else if (stage === 'scoop') {
         cyc += dt; const u = cyc / 1.5;
         const above = V3(j.x + 0.02, j.H + 0.14, j.z), dip = V3(j.x + 0.02, Math.max(surfaceY(j) + 0.02, j.H * 0.35), j.z), back = drink ? lips() : hold();
@@ -3212,8 +3214,8 @@ function scoopActor(j, { tool = 'cup', times = 3, pct = 4, h = 1.68, kid = false
         if (u >= 1) { count++; scooped = false; cyc = 0; if (count >= times) { stage = 'out'; leaveT = 0; } }
       } else {
         if (endWord && !ended) { ended = true; say(endWord, V3(f.position.x, 2.0 * s, f.position.z), 'small', { life: 1.5 }); }
-        leaveT += dt; f.rotation.y = lerp(f.rotation.y, Math.PI / 2, Math.min(1, dt * 5)); const e = Math.min(1, leaveT / 1.8); f.position.x = fxp + 2.2 * e * e; figureWalk(f, t);
-        if (leaveT >= 1.8) { this.end(); return false; }
+        leaveT += dt; f.rotation.y = lerp(f.rotation.y, Math.PI / 2, Math.min(1, dt * 5)); const e = Math.min(1, leaveT / 1.0); f.position.x = fxp + 1.4 * e * e; figureWalk(f, t);
+        if (leaveT >= 1.0) { this.end(); return false; }
       }
       vessel.position.copy(p); vessel.rotation.set(0, 0, tip);
       arm.sh.lookAt(p); other.sh.lookAt(hold().add(V3(0, -0.06, 0.08)));
@@ -3632,7 +3634,7 @@ function fleeceActor(j, pct) {
 }
 function rebekahActor(j, pctEach) {
   const hx = j.x + j.R + 0.36, f = addFigure({ h: 1.62, robe: 0x5a2f3a, scarf: 0x8a6a4a }, hx + 2.4, j.z - 0.18, j.x, j.z); const jug = makeVessel('jug'); jug.scale.setScalar(1.3); scene.add(jug);
-  let t = 0, acc = 0, given = 0, said = false; const arm = f.userData.arms[1], other = f.userData.arms[0], total = pctEach * 3, fd = fader(), IN = 1.4, POUR = IN + 4.5;
+  let t = 0, acc = 0, given = 0, said = false; const arm = f.userData.arms[1], other = f.userData.arms[0], total = pctEach * 3, fd = fader(), IN = 1.4, POUR = IN + 1.5;
   return {
     release() { given = total; if (t < POUR) t = POUR; return true; },
     update(dt) {
@@ -3643,7 +3645,7 @@ function rebekahActor(j, pctEach) {
         const p = u < 0.25 ? rest.clone().lerp(above, ease(u / 0.25)) : u < 0.75 ? above : above.clone().lerp(rest, ease((u - 0.75) / 0.25));
         jug.position.copy(p); jug.rotation.z = u > 0.25 && u < 0.75 ? 1.9 : 0;
         if (!said && u > 0.3) { said = true; say('졸졸', V3(j.x + 0.3, j.H + 0.6, j.z), 'cool small', { life: 1.3 }); }
-        if (c < 3 && u > 0.3 && u < 0.72 && given < total) { acc += dt * 60; while (acc >= 1 && given < total) { acc -= 1; const a = Math.min(total / 75, total - given); given += a; addDrop({ x: p.x - 0.13, y: p.y + 0.12, z: p.z, vx: rand(-0.14, -0.04), vy: 0.1, vz: rand(-0.05, 0.05), r: rand(0.01, 0.016), vol: capVol(j) * a / 100, k: 3, j: j.i, life: 9 }); } }
+        if (c < 1 && u > 0.3 && u < 0.72 && given < total) { acc += dt * 180; while (acc >= 1 && given < total) { acc -= 1; const a = Math.min(total / 75, total - given); given += a; addDrop({ x: p.x - 0.13, y: p.y + 0.12, z: p.z, vx: rand(-0.14, -0.04), vy: 0.1, vz: rand(-0.05, 0.05), r: rand(0.01, 0.016), vol: capVol(j) * a / 100, k: 3, j: j.i, life: 9 }); } }
       } else { jug.rotation.z = 0; f.rotation.y = lerp(f.rotation.y, Math.PI / 2, Math.min(1, dt * 4)); const e = Math.min(1, (t - POUR) / 1.8); f.position.x = hx + 2.4 * e * e; figureWalk(f, t); jug.position.copy(rest); if (t > POUR + 1.8) { this.end(); return false; } }
       arm.sh.lookAt(jug.position); other.sh.lookAt(jug.position.clone().add(V3(0.05, -0.1, 0)));
       return t >= POUR ? fd() : true;
@@ -3732,7 +3734,7 @@ function gideonActor(j) {
     tip.position.y = 1.07; spear.add(shaft, tip); spear.position.set(-0.3 * s, 1.0, 0.08); f.add(spear);
     return { f, home: V3(j.x + dx, 0, j.z + dz), from: V3(j.x + from, 0, j.z + dz), lapped: -1, said: -1 };
   });
-  let t = 0, out = -1, said = false; const fd = fader(), IN = 1.5, LAP = 0.85, N = 6; audio.steps(4);
+  let t = 0, out = -1, said = false; const fd = fader(), IN = 1.1, LAP = 0.85, N = 3; audio.steps(4);
   return {
     release() { if (out < 0) out = t; return true; },
     update(dt) {
@@ -3750,7 +3752,7 @@ function gideonActor(j) {
         const mouth = f.position.clone().add(V3(0, 1.52 * s, 0)).addScaledVector(toJar, 0.14);
         const p = u < 0.38 ? rest.lerp(dip, ease(u / 0.38)) : u < 0.5 ? dip.clone() : dip.clone().lerp(mouth, ease(Math.min(1, (u - 0.5) / 0.32)));
         arm.sh.lookAt(p);
-        if (u >= 0.44 && m.lapped < c) { m.lapped = c; drainPct(j, 1.7); waveKick(j, dip.x, dip.z, -2.5, 1); audio.lap(); }
+        if (u >= 0.44 && m.lapped < c) { m.lapped = c; drainPct(j, 3.4); waveKick(j, dip.x, dip.z, -2.5, 1); audio.lap(); }
         if (u >= 0.84 && m.said < c) { m.said = c; audio.lap(); say('할짝', mouth.clone().add(V3(0, 0.28, 0)), 'cool small', { life: 0.9 }); }
       });
       if (!said && t > 0.4) { said = true; say('물가로!', V3(j.x, 1.95, j.z - 0.4), 'small', { life: 1.2 }); }
@@ -4329,75 +4331,75 @@ function splitActor(j) {
 // --- definitions (v7): every event is a nuisance of one kind; cat drives scheduling, kind (or cat) the banner label ---
 const DEFS = {
   // water: drunk, slopped or carried away
-  camel: { cat: 'water', name: '낙타가 물을 마셔요', sub: '(창 24:19)', make: j => camelActor(j, { drink: 2.6 }) },
-  handwash: { cat: 'water', name: '손님이 손을 씻어요', sub: '항아리 물을 세 번 떠 가요 (요 2:6)', make: j => scoopActor(j, { tool: 'cup', times: 3, pct: 4 }) },
-  footwash: { cat: 'water', name: '발 씻을 물을 떠 가요', sub: '한 번에 크게 줄어요 (눅 7:44)', make: j => scoopActor(j, { tool: 'ladle', times: 1, pct: 10, robe: 0x2e2a33 }) },
-  sparrow: { cat: 'water', name: '참새가 와서 홀짝', sub: '입구를 조금 가려요', make: j => sparrowActor(j) },
-  kid: { cat: 'water', name: '꼬마가 몰래 마셔요', sub: '꿀꺽, 꿀꺽, 꿀꺽', make: j => scoopActor(j, { tool: 'cup', times: 3, pct: 2, h: 1.12, kid: true, drink: true, robe: 0x4a3a2a }) },
-  donkey: { cat: 'water', name: '목마른 나귀', sub: '짧고 세게 마셔요', make: j => camelActor(j, { donkey: true, drink: 1.8, rate: 2.0 }) },
+  camel: { spd: 1.35, cat: 'water', name: '낙타가 물을 마셔요', sub: '(창 24:19)', make: j => camelActor(j, { drink: 1.3, rate: 2.7 }) },
+  handwash: { spd: 1.15, cat: 'water', name: '손님이 손을 씻어요', sub: '항아리 물을 크게 떠 가요 (요 2:6)', make: j => scoopActor(j, { tool: 'cup', times: 1, pct: 12 }) },
+  footwash: { spd: 1.15, cat: 'water', name: '발 씻을 물을 떠 가요', sub: '한 번에 크게 줄어요 (눅 7:44)', make: j => scoopActor(j, { tool: 'ladle', times: 1, pct: 10, robe: 0x2e2a33 }) },
+  sparrow: { spd: 2.0, cat: 'water', name: '참새가 와서 홀짝', sub: '입구를 조금 가려요', make: j => sparrowActor(j) },
+  kid: { spd: 1.15, cat: 'water', name: '꼬마가 몰래 마셔요', sub: '꿀꺽!', make: j => scoopActor(j, { tool: 'cup', times: 1, pct: 6, h: 1.12, kid: true, drink: true, robe: 0x4a3a2a }) },
+  donkey: { spd: 1.05, cat: 'water', name: '목마른 나귀', sub: '짧고 세게 마셔요', make: j => camelActor(j, { donkey: true, drink: 0.9, rate: 4.0 }) },
   elijah: { cat: 'water', name: '엘리야의 불', sub: '불이 도랑의 물을 핥았어요 (왕상 18:38)', make: j => elijahActor(j) },
-  goat: { cat: 'water', name: '쿵, 염소가 들이받아요', sub: '항아리가 흔들려 물이 넘쳐흘러요', make: j => goatActor(j) },
-  master: { cat: 'water', name: '연회장이 맛을 봐요', sub: '두 잔이나 떠 마셔요 (요 2:9)', make: j => scoopActor(j, { tool: 'cup', times: 2, pct: 3, drink: true, h: 1.78, robe: 0x5a2a5a, scarf: 0xd8b26a, word: '찰랑', drinkWord: '음~', hum: true, endWord: '물맛이 좋구나!' }) },
-  samaritan: { cat: 'water', name: '물동이를 든 여인', sub: '한 동이 가득 길어 가요 (요 4:7)', make: j => scoopActor(j, { tool: 'jug', times: 1, pct: 9, h: 1.62, robe: 0x3a5a6a, scarf: 0xb89a6a, endWord: '물 좀 길어 갈게요' }) },
-  traveler: { cat: 'water', name: '목마른 나그네', sub: '냉수 한 그릇 (마 10:42)', make: j => scoopActor(j, { tool: 'bowl', times: 2, pct: 3.5, drink: true, robe: 0x6a5a40, scarf: 0x9a8a6a, endWord: '아, 시원하다!' }) },
-  breadDip: { cat: 'water', name: '떡을 적셔 먹어요', sub: '떡이 물을 머금고 나가요', make: j => scoopActor(j, { tool: 'bread', times: 2, pct: 2.5, drink: true, robe: 0x3a4a2a, scarf: 0xc8b48a, word: '쏙', drinkWord: '냠냠' }) },
-  gideon300: { cat: 'water', name: '기드온의 용사들', sub: '손으로 떠서 핥아 마셔요 (삿 7:6)', make: j => gideonActor(j) },
-  tenCamels: { cat: 'water', rare: true, name: '낙타가 열 마리나', sub: '(창 24:10)', make: j => tenCamelsActor(j) },
+  goat: { spd: 1.85, cat: 'water', name: '쿵, 염소가 들이받아요', sub: '항아리가 흔들려 물이 넘쳐흘러요', make: j => goatActor(j) },
+  master: { spd: 1.15, cat: 'water', name: '연회장이 맛을 봐요', sub: '크게 한 잔 떠 마셔요 (요 2:9)', make: j => scoopActor(j, { tool: 'cup', times: 1, pct: 6, drink: true, h: 1.78, robe: 0x5a2a5a, scarf: 0xd8b26a, word: '찰랑', drinkWord: '음~', hum: true, endWord: '물맛이 좋구나!' }) },
+  samaritan: { spd: 1.15, cat: 'water', name: '물동이를 든 여인', sub: '한 동이 가득 길어 가요 (요 4:7)', make: j => scoopActor(j, { tool: 'jug', times: 1, pct: 9, h: 1.62, robe: 0x3a5a6a, scarf: 0xb89a6a, endWord: '물 좀 길어 갈게요' }) },
+  traveler: { spd: 1.15, cat: 'water', name: '목마른 나그네', sub: '냉수 한 그릇 (마 10:42)', make: j => scoopActor(j, { tool: 'bowl', times: 1, pct: 7, drink: true, robe: 0x6a5a40, scarf: 0x9a8a6a, endWord: '아, 시원하다!' }) },
+  breadDip: { spd: 1.15, cat: 'water', name: '떡을 적셔 먹어요', sub: '떡이 물을 머금고 나가요', make: j => scoopActor(j, { tool: 'bread', times: 1, pct: 5, drink: true, robe: 0x3a4a2a, scarf: 0xc8b48a, word: '쏙', drinkWord: '냠냠' }) },
+  gideon300: { spd: 1.93, cat: 'water', name: '기드온의 용사들', sub: '손으로 떠서 핥아 마셔요 (삿 7:6)', make: j => gideonActor(j) },
+  tenCamels: { spd: 3.2, cat: 'water', rare: true, name: '낙타가 열 마리나', sub: '(창 24:10)', make: j => tenCamelsActor(j) },
   // raise: water arrives that you did not pour
-  rain: { cat: 'raise', delay: 0.3, name: '쏴아, 소나기', sub: '빗물이 저절로 들어가요', raise: () => 6, scalable: true, make: (j, s) => rainActor(j, 6 * s) },
-  stone: { cat: 'raise', delay: 2.8, name: '아이가 돌을 던졌어요', sub: '돌이 물을 밀어 올려요', raise: () => 8, scalable: true, make: (j, s) => plopActor(j, { kind: 'stone', pct: rand(5, 8) * s }) },
-  frog: { cat: 'raise', delay: 1.8, name: '퐁당, 개구리', sub: '물이 조금 늘어요', raise: () => 2, make: j => plopActor(j, { kind: 'frog', pct: 2 }) },
-  second: { cat: 'raise', delay: 1.5, name: '다른 하인이 같이 부어요', sub: '물이 두 배로 들어가요 (요 2:7)', raise: j => pctOfFlow(j, 1.2 / PACE_BASE), scalable: true, make: (j, s) => streamActor(j, { from: 'servant', rate: 0.8, dur: 1.5 * s }) },
-  moses: { cat: 'raise', delay: 1.1, name: '반석에서 물이 나와요', sub: '물이 더 들어가요 (출 17:6)', raise: j => pctOfFlow(j, 1.6 / PACE_BASE), scalable: true, make: (j, s) => streamActor(j, { from: 'rock', rate: 0.8, dur: 2.0 * s }) },
-  gideon: { cat: 'raise', delay: 1.4, name: '기드온의 양털', sub: '이슬을 짜서 부어 줘요 (삿 6:38)', raise: () => 4, scalable: true, make: (j, s) => fleeceActor(j, 4 * s) },
-  rebekah: { cat: 'raise', delay: 1.8, name: '리브가가 물을 부어 줘요', sub: '(창 24:20)', raise: () => 9, scalable: true, make: (j, s) => rebekahActor(j, 3 * s) },
+  rain: { spd: 1.65, cat: 'raise', delay: 0.3, name: '쏴아, 소나기', sub: '빗물이 저절로 들어가요', raise: () => 6, scalable: true, make: (j, s) => rainActor(j, 6 * s) },
+  stone: { spd: 2.18, cat: 'raise', delay: 2.8, name: '아이가 돌을 던졌어요', sub: '돌이 물을 밀어 올려요', raise: () => 8, scalable: true, make: (j, s) => plopActor(j, { kind: 'stone', pct: rand(5, 8) * s }) },
+  frog: { spd: 1.25, cat: 'raise', delay: 1.8, name: '퐁당, 개구리', sub: '물이 조금 늘어요', raise: () => 2, make: j => plopActor(j, { kind: 'frog', pct: 2 }) },
+  second: { spd: 1.6, cat: 'raise', delay: 1.5, name: '다른 하인이 같이 부어요', sub: '물이 두 배로 들어가요 (요 2:7)', raise: j => pctOfFlow(j, 1.2 / PACE_BASE), scalable: true, make: (j, s) => streamActor(j, { from: 'servant', rate: 0.8, dur: 1.5 * s }) },
+  moses: { spd: 1.65, cat: 'raise', delay: 1.1, name: '반석에서 물이 나와요', sub: '물이 더 들어가요 (출 17:6)', raise: j => pctOfFlow(j, 1.6 / PACE_BASE), scalable: true, make: (j, s) => streamActor(j, { from: 'rock', rate: 0.8, dur: 2.0 * s }) },
+  gideon: { spd: 1.6, cat: 'raise', delay: 1.4, name: '기드온의 양털', sub: '이슬을 짜서 부어 줘요 (삿 6:38)', raise: () => 4, scalable: true, make: (j, s) => fleeceActor(j, 4 * s) },
+  rebekah: { spd: 1.45, cat: 'raise', delay: 1.8, name: '리브가가 물을 부어 줘요', sub: '(창 24:20)', raise: () => 9, scalable: true, make: (j, s) => rebekahActor(j, 3 * s) },
   // jet: the stream is knocked about
-  gust: { cat: 'jet', name: '휘익, 돌풍', sub: '물줄기가 옆으로 날려요', cls: 'warn', make: j => windActor(j, { x: 3.6 }) },
-  headwind: { cat: 'jet', name: '맞바람이 불어요', sub: '물이 짧게 떨어져요', cls: 'warn', make: j => windActor(j, { z: 3.0 }) },
-  whirl: { cat: 'jet', name: '회오리바람', sub: '물줄기가 빙글빙글', cls: 'warn', make: j => windActor(j, { swirl: 3.2 }) },
-  burstSkin: { cat: 'jet', delay: 0.75, name: '부대가 터지기 직전', sub: '물이 확 쏟아져요 (마 9:17)', cls: 'warn', raise: j => pctOfFlow(j, 1.5 / PACE_BASE), scalable: true, make: (j, s) => burstActor(j, s) },
-  swapSkin: { cat: 'jet', name: '부대가 비었어요', sub: '새 부대로 바꾸는 중', cls: 'warn', make: j => swapActor(j) },
-  drums: { cat: 'jet', name: '잔치 북소리', sub: '물이 장단에 맞춰 끊겨요', make: j => drumsActor(j) },
-  servant: { cat: 'jet', name: '하인이 지나가요', sub: '물줄기가 가려져요', make: j => crossActor(j, { n: 1, dur: 3.4 }) },
-  procession: { cat: 'jet', name: '보라 신랑이로다', sub: '행렬이 지나가요 (마 25:6)', make: j => crossActor(j, { n: 4, torch: true, dur: 3.0 }) },
-  doves: { cat: 'jet', name: '푸드덕, 비둘기 떼', sub: '물방울이 튕겨 나가요', make: j => birdsActor(j) },
-  dog: { cat: 'jet', name: '멍멍! 개가 짖어요', sub: '깜짝 놀라 조준이 흔들려요', make: j => dogActor(j) },
-  sneeze: { cat: 'jet', delay: 1.1, name: '에… 에…', sub: '물이 한 번 크게 뿜어져요', raise: j => pctOfFlow(j, 0.4 / PACE_BASE), scalable: true, make: (j, s) => sneezeActor(j, s) },
-  sleepy: { cat: 'jet', name: '밤이 깊어 졸려요', sub: '물줄기가 약해져요 (행 20:9)', make: j => sleepyActor(j) },
-  bats: { cat: 'jet', name: '박쥐 떼가 날아요', sub: '물줄기 사이로 휙휙', make: j => batsActor(j) },
-  ball: { cat: 'jet', name: '아이들의 공놀이', sub: '공이 물줄기를 가로질러요', make: j => ballActor(j) },
-  slippery: { cat: 'jet', name: '앗, 손이 미끄러워요', sub: '기름 묻은 손', make: j => slipperyActor(j) },
-  tired: { cat: 'jet', name: '팔이 저려요', sub: '물줄기가 처져요', make: j => tiredActor(j) },
-  gnats: { cat: 'jet', name: '앵앵, 날벌레 떼', sub: '휘휘 쫓느라 조준이 흔들려요', make: j => gnatsActor(j) },
-  clog: { cat: 'jet', name: '주둥이가 막혔어요', sub: '물이 뽁뽁 끊겨 나와요', make: j => clogActor(j) },
-  hiccup: { cat: 'jet', name: '딸꾹!', sub: '딸꾹할 때마다 물줄기가 튀어요', make: j => hiccupActor(j) },
+  gust: { spd: 1.75, cat: 'jet', name: '휘익, 돌풍', sub: '물줄기가 옆으로 날려요', cls: 'warn', make: j => windActor(j, { x: 3.6 }) },
+  headwind: { spd: 1.41, cat: 'jet', name: '맞바람이 불어요', sub: '물이 짧게 떨어져요', cls: 'warn', make: j => windActor(j, { z: 3.0 }) },
+  whirl: { spd: 1.5, cat: 'jet', name: '회오리바람', sub: '물줄기가 빙글빙글', cls: 'warn', make: j => windActor(j, { swirl: 3.2 }) },
+  burstSkin: { spd: 1.13, cat: 'jet', delay: 0.75, name: '부대가 터지기 직전', sub: '물이 확 쏟아져요 (마 9:17)', cls: 'warn', raise: j => pctOfFlow(j, 1.5 / PACE_BASE / evSpd(DEFS.burstSkin)), scalable: true, make: (j, s) => burstActor(j, s) },
+  swapSkin: { spd: 1.3, cat: 'jet', name: '부대가 비었어요', sub: '새 부대로 바꾸는 중', cls: 'warn', make: j => swapActor(j) },
+  drums: { spd: 2.21, cat: 'jet', name: '잔치 북소리', sub: '물이 장단에 맞춰 끊겨요', make: j => drumsActor(j) },
+  servant: { spd: 1.12, cat: 'jet', name: '하인이 지나가요', sub: '물줄기가 가려져요', make: j => crossActor(j, { n: 1, dur: 3.4 }) },
+  procession: { spd: 2.07, cat: 'jet', name: '보라 신랑이로다', sub: '행렬이 지나가요 (마 25:6)', make: j => crossActor(j, { n: 4, torch: true, dur: 3.0 }) },
+  doves: { spd: 1.4, cat: 'jet', name: '푸드덕, 비둘기 떼', sub: '물방울이 튕겨 나가요', make: j => birdsActor(j) },
+  dog: { spd: 1.45, cat: 'jet', name: '멍멍! 개가 짖어요', sub: '깜짝 놀라 조준이 흔들려요', make: j => dogActor(j) },
+  sneeze: { cat: 'jet', delay: 1.1, name: '에… 에…', sub: '물이 한 번 크게 뿜어져요', raise: j => pctOfFlow(j, 0.4 / PACE_BASE / evSpd(DEFS.sneeze)), scalable: true, make: (j, s) => sneezeActor(j, s) },
+  sleepy: { spd: 1.6, cat: 'jet', name: '밤이 깊어 졸려요', sub: '물줄기가 약해져요 (행 20:9)', make: j => sleepyActor(j) },
+  bats: { spd: 1.5, cat: 'jet', name: '박쥐 떼가 날아요', sub: '물줄기 사이로 휙휙', make: j => batsActor(j) },
+  ball: { spd: 1.93, cat: 'jet', name: '아이들의 공놀이', sub: '공이 물줄기를 가로질러요', make: j => ballActor(j) },
+  slippery: { spd: 1.7, cat: 'jet', name: '앗, 손이 미끄러워요', sub: '기름 묻은 손', make: j => slipperyActor(j) },
+  tired: { spd: 1.8, cat: 'jet', name: '팔이 저려요', sub: '물줄기가 처져요', make: j => tiredActor(j) },
+  gnats: { spd: 1.75, cat: 'jet', name: '앵앵, 날벌레 떼', sub: '휘휘 쫓느라 조준이 흔들려요', make: j => gnatsActor(j) },
+  clog: { spd: 1.6, cat: 'jet', name: '주둥이가 막혔어요', sub: '물이 뽁뽁 끊겨 나와요', make: j => clogActor(j) },
+  hiccup: { spd: 1.65, cat: 'jet', name: '딸꾹!', sub: '딸꾹할 때마다 물줄기가 튀어요', make: j => hiccupActor(j) },
   // view: something gets in front of your eyes
-  lampsOut: { cat: 'view', name: '등불이 꺼졌어요', sub: '물소리를 들으세요 (마 25:8)', make: j => lampsActor(j) },
-  smoke: { cat: 'view', name: '고기 굽는 연기', sub: '연기에 앞이 가려져요', make: j => smokeActor(j) },
-  prank: { cat: 'view', name: '신랑 친구의 장난', sub: '천으로 항아리를 덮었어요', make: j => prankActor(j) },
-  fog: { cat: 'view', name: '안개가 껴요', sub: '앞이 뿌옇게 흐려져요', make: j => fogActor(j) },
-  locusts: { cat: 'view', name: '메뚜기 떼', sub: '눈앞을 가리며 지나가요', make: j => locustActor(j) },
-  sand: { cat: 'view', name: '모래바람이 불어요', sub: '광야에서 모래가 불어와요', make: j => sandActor(j) },
-  lightning: { cat: 'view', name: '번쩍, 우르릉', sub: '번쩍한 뒤 캄캄해져요', make: j => lightningActor(j) },
-  petals: { cat: 'view', name: '꽃잎이 흩날려요', sub: '꽃이 피고 새가 노래할 때 (아 2:12)', make: j => petalsActor(j) },
-  tray: { cat: 'view', name: '큰 쟁반이 지나가요', sub: '눈앞이 음식으로 가려져요', make: j => trayActor(j) },
-  torch: { cat: 'view', name: '횃불이 눈부셔요', sub: '불빛에 앞이 하얘져요', make: j => torchActor(j) },
-  veil: { cat: 'view', name: '너울이 날아왔어요', sub: '신부의 너울이 얼굴을 덮어요 (창 24:65)', make: j => veilActor(j) },
-  raven: { cat: 'view', name: '까악, 까마귀', sub: '날개가 앞을 가려요', make: j => ravenActor(j) },
+  lampsOut: { spd: 2.21, cat: 'view', name: '등불이 꺼졌어요', sub: '물소리를 들으세요 (마 25:8)', make: j => lampsActor(j) },
+  smoke: { spd: 2.21, cat: 'view', name: '고기 굽는 연기', sub: '연기에 앞이 가려져요', make: j => smokeActor(j) },
+  prank: { spd: 1.8, cat: 'view', name: '신랑 친구의 장난', sub: '천으로 항아리를 덮었어요', make: j => prankActor(j) },
+  fog: { spd: 2.41, cat: 'view', name: '안개가 껴요', sub: '앞이 뿌옇게 흐려져요', make: j => fogActor(j) },
+  locusts: { spd: 1.8, cat: 'view', name: '메뚜기 떼', sub: '눈앞을 가리며 지나가요', make: j => locustActor(j) },
+  sand: { spd: 2.21, cat: 'view', name: '모래바람이 불어요', sub: '광야에서 모래가 불어와요', make: j => sandActor(j) },
+  lightning: { spd: 1.9, cat: 'view', name: '번쩍, 우르릉', sub: '번쩍한 뒤 캄캄해져요', make: j => lightningActor(j) },
+  petals: { spd: 2.11, cat: 'view', name: '꽃잎이 흩날려요', sub: '꽃이 피고 새가 노래할 때 (아 2:12)', make: j => petalsActor(j) },
+  tray: { spd: 1.37, cat: 'view', name: '큰 쟁반이 지나가요', sub: '눈앞이 음식으로 가려져요', make: j => trayActor(j) },
+  torch: { spd: 1.7, cat: 'view', name: '횃불이 눈부셔요', sub: '불빛에 앞이 하얘져요', make: j => torchActor(j) },
+  veil: { spd: 1.6, cat: 'view', name: '너울이 날아왔어요', sub: '신부의 너울이 얼굴을 덮어요 (창 24:65)', make: j => veilActor(j) },
+  raven: { spd: 1.5, cat: 'view', name: '까악, 까마귀', sub: '날개가 앞을 가려요', make: j => ravenActor(j) },
   // cam: your head is turned, pushed or lowered
-  zacchaeus: { cat: 'cam', name: '삭개오가 구경 왔어요', sub: '저 위를 봐요 (눅 19:4)', make: j => zacchaeusActor(j) },
-  tap: { cat: 'cam', name: '누가 어깨를 톡톡', sub: '고개가 돌아가요', make: j => tapActor(j) },
+  zacchaeus: { spd: 1.8, cat: 'cam', name: '삭개오가 구경 왔어요', sub: '저 위를 봐요 (눅 19:4)', make: j => zacchaeusActor(j) },
+  tap: { spd: 1.8, cat: 'cam', name: '누가 어깨를 톡톡', sub: '고개가 돌아가요', make: j => tapActor(j) },
   bump: { cat: 'cam', name: '어이쿠, 하객과 부딪혔어요', sub: '몸이 휘청해요', make: j => bumpActor(j) },
-  dizzy: { cat: 'cam', name: '어질어질~', sub: '잔치 열기에 세상이 빙글빙글', make: j => dizzyActor(j) },
-  quake: { cat: 'cam', name: '땅이 흔들려요', sub: '발밑이 크게 흔들려요', make: j => quakeActor(j) },
-  bride: { cat: 'cam', name: '신부 입장!', sub: '모두 고개를 돌려요', make: j => brideActor(j) },
-  crouch: { cat: 'cam', name: '신발끈이 풀렸어요', sub: '몸을 숙였어요', make: j => crouchActor(j) },
+  dizzy: { spd: 1.9, cat: 'cam', name: '어질어질~', sub: '잔치 열기에 세상이 빙글빙글', make: j => dizzyActor(j) },
+  quake: { spd: 1.65, cat: 'cam', name: '땅이 흔들려요', sub: '발밑이 크게 흔들려요', make: j => quakeActor(j) },
+  bride: { spd: 1.8, cat: 'cam', name: '신부 입장!', sub: '모두 고개를 돌려요', make: j => brideActor(j) },
+  crouch: { spd: 1.45, cat: 'cam', name: '신발끈이 풀렸어요', sub: '몸을 숙였어요', make: j => crouchActor(j) },
   // show: something to look at instead of the jar
-  dance: { cat: 'show', name: '하객들이 춤을 춰요', sub: '물이 출렁여요 (전 3:4)', make: j => danceActor(j) },
-  peacock: { cat: 'show', name: '공작이 꼬리를 펼쳐요', sub: '모두 그쪽을 쳐다봐요', make: j => peacockActor(j) },
-  sheep: { cat: 'show', name: '양 떼가 지나가요', sub: '목자가 이름을 불러요 (요 10:3)', make: j => sheepActor(j) },
-  stars: { cat: 'show', camLike: true, name: '뭇별을 셀 수 있나 보라', sub: '고개를 들어 하늘을 봐요 (창 15:5)', make: j => starsActor(j) },
-  tambourine: { cat: 'show', name: '소고 치며 춤을 춰요', sub: '(출 15:20)', make: j => tambourineActor(j) },
+  dance: { spd: 2.31, cat: 'show', name: '하객들이 춤을 춰요', sub: '물이 출렁여요 (전 3:4)', make: j => danceActor(j) },
+  peacock: { spd: 2.76, cat: 'show', name: '공작이 꼬리를 펼쳐요', sub: '모두 그쪽을 쳐다봐요', make: j => peacockActor(j) },
+  sheep: { spd: 2.29, cat: 'show', name: '양 떼가 지나가요', sub: '목자가 이름을 불러요 (요 10:3)', make: j => sheepActor(j) },
+  stars: { spd: 2.21, cat: 'show', camLike: true, name: '뭇별을 셀 수 있나 보라', sub: '고개를 들어 하늘을 봐요 (창 15:5)', make: j => starsActor(j) },
+  tambourine: { spd: 2.36, cat: 'show', name: '소고 치며 춤을 춰요', sub: '(출 15:20)', make: j => tambourineActor(j) },
   // persist: lasts until the jar is done
   crack: { cat: 'persist', kind: 'water', name: '쩍, 항아리에 금이 갔어요', sub: '이 항아리 내내 물이 새요', make: j => crackActor(j) },
   holeySkin: { cat: 'persist', kind: 'jet', name: '가죽 부대에 구멍이 났어요', sub: '이 항아리 내내 물이 약해져요 (마 9:17)', make: j => holeyActor(j) },
@@ -4466,7 +4468,7 @@ function canFire(j) {
 }
 function tryFire(e, j) {
   let id = e.id, s = 1;
-  const lvl = levelPct(j), room = SAFE_LEVEL - (lvl + inAir(j) / capVol(j) * 100 + pctOfFlow(j, REACT + (DEFS[id].delay || 0) / RAISE_PACE));
+  const lvl = levelPct(j), room = SAFE_LEVEL - (lvl + inAir(j) / capVol(j) * 100 + pctOfFlow(j, REACT + (DEFS[id].delay || 0) / RAISE_PACE / evSpd(DEFS[id])));
   const r = raiseOf(id, j);
   if (r > 0 && r > room) {
     if (DEFS[id].scalable && room / r >= 0.35) s = room / r;
@@ -4497,7 +4499,7 @@ function updatePace(j) {
 function clearFading() { for (const a of st.fading) if (a.end) a.end(); st.fading = []; }
 function dropEv(ev, keepVisual) {
   const k = st.evs.indexOf(ev); if (k < 0) return; st.evs.splice(k, 1);
-  if (keepVisual) st.fading.push(ev.actor); else if (ev.actor.end) ev.actor.end();
+  if (keepVisual) { ev.actor.spd = evSpd(ev.def); st.fading.push(ev.actor); } else if (ev.actor.end) ev.actor.end();
   st.lastEvEnd = st.t;
 }
 function endAllEvents() { for (const ev of st.evs.slice()) dropEv(ev, false); }
@@ -4828,10 +4830,10 @@ function playStep(dt, rdt) {
   for (let k = st.persist.length - 1; k >= 0; k--) if (!st.persist[k].actor.update(dt * PACE_BASE, rdt)) { const e = st.persist.splice(k, 1)[0]; if (e.actor.end) e.actor.end(); }
   if (j.holey) fx.flowMul *= 0.6;
   for (const ev of st.evs.slice()) {
-    ev.t += dt; const r = ev.actor.update(dt * (ev.def.raise ? RAISE_PACE : st.pace), rdt);
+    ev.t += dt; const r = ev.actor.update(dt * (ev.def.raise ? RAISE_PACE : st.pace) * evSpd(ev.def), rdt);
     if (r === 'fade') dropEv(ev, true); else if (!r) dropEv(ev, false);
   }
-  for (let k = st.fading.length - 1; k >= 0; k--) if (!st.fading[k].update(dt * st.pace, rdt)) { const a = st.fading.splice(k, 1)[0]; if (a.end) a.end(); }
+  for (let k = st.fading.length - 1; k >= 0; k--) if (!st.fading[k].update(dt * st.pace * (st.fading[k].spd || 1), rdt)) { const a = st.fading.splice(k, 1)[0]; if (a.end) a.end(); }
   st.shooting = false;
   if (st.phase === 'walk') {
     st.walkT += rdt; skinState.visible = true;
