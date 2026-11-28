@@ -7,6 +7,7 @@
 // POST /api/board  { ops: [...] } → applies a batch in one read-modify-write and returns the whole file
 //   { type: 'group', id, name, at }  a new group (ignored if the id exists; a name already in use gets " 2", " 3", ...)
 //   { type: 'score', rec: {...} }    a finished play (ignored if its id exists, so a retried save is never counted twice)
+//   { type: 'init' }                 creates the file if it doesn't exist yet (writes nothing otherwise)
 //
 // A write only succeeds if the file is still the version that was read (its ETag); if another device saved in
 // between, the batch is applied again to the newer file. Every write is one "advanced operation" of the Blob plan
@@ -74,7 +75,7 @@ function apply(data, ops) {
         at: stamp(r.at)
       });
       sids.add(id); changed = true;
-    } else rejected.push(null);
+    } else if (!(op && op.type === 'init')) rejected.push(null);
   }
   return { changed, rejected };
 }
@@ -97,7 +98,9 @@ export default {
 
       for (let attempt = 0; attempt < 6; attempt++) {
         const { data, etag } = await load();
-        const { changed, rejected } = apply(data, ops);
+        let { changed, rejected } = apply(data, ops);
+        // { type: 'init' } writes the file if it doesn't exist yet (a first write, e.g. to check the store after deploying)
+        if (!etag && ops.some(op => op && op.type === 'init')) changed = true;
         if (!changed) return reply({ ...data, rejected });
         try {
           // ifMatch: only if nobody wrote since we read; the very first write instead refuses to overwrite
@@ -107,8 +110,9 @@ export default {
           });
           return reply({ ...data, rejected });
         } catch (e) {
-          // someone else saved first (or created the file first): read again and apply the batch to the newer file
-          if (etag && !(e instanceof BlobPreconditionFailedError)) throw e;
+          // someone else saved first (or created the file first): read again and apply the batch to the newer file;
+          // any other failure (no store connected, a full plan, ...) is a real error
+          if (etag ? !(e instanceof BlobPreconditionFailedError) : !(await load()).etag) throw e;
           await wait(60 + Math.random() * 200 * (attempt + 1));
         }
       }

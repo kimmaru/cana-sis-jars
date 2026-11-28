@@ -1,5 +1,12 @@
 # 여섯 항아리 — Vercel 배포
 
+## 현재 배포
+- 게임: https://cana-six-jars.vercel.app
+- 리더보드 API: https://cana-six-jars.vercel.app/api/board
+- Vercel 프로젝트: `kimmarus-projects/cana-six-jars` (Hobby)
+- Blob 저장소: `cana-six-jars-blob` (Private, 서울 icn1), 파일 `cana-six-jars/board.json`
+- 이 저장소 `main`에 push하면 Vercel이 자동으로 다시 배포합니다.
+
 ```
 cana-six-jars/
 ├─ index.html      게임 (그대로 파일로 열어도 동작: 그때는 이 기기에만 저장)
