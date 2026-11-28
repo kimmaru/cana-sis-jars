@@ -8,7 +8,7 @@
 <style>
 /* Layout: one full-bleed WebGL courtyard seen through the servant's eyes; every control floats over it in a thin layer kept clear of the safe areas. Single dark look by choice. */
 :root{
-  --night:#07060d; --paper-a:.56; --panel:#231a12eb; --panel-strong:#1f170ff5; --panel-line:#9a7b5266;
+  --night:#07060d; --paper-a:.36; --panel:#231a12eb; --panel-strong:#1f170ff5; --panel-line:#9a7b5266;
   --panel-bg:linear-gradient(180deg,#2d2219f2,#1c140df2); --panel-edge:inset 0 1px 0 #f2d6a01a,0 3px 10px #0007;
   --lamp:#f3b65c; --lamp-hi:#f9cf86; --lamp-lo:#df963b; --on-lamp:#1a1206; --lamp-glow:rgba(243,182,92,.35); --lamp-soft:rgba(243,182,92,.16);
   --ink:#f7f0e3; --ink-dim:#c4b59c; --water:#7fd3e6; --water-deep:#1f7f9e; --danger:#ff6a5a; --good:#9fe39a;
@@ -102,8 +102,8 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .banner strong{display:block;font:800 clamp(28px,min(4vw,7.2vh),70px)/1.12 var(--display);color:#2e1c0e;text-shadow:0 0 1px rgba(255,248,228,.9),0 0 6px rgba(255,246,222,.55)}
 .banner small{display:block;margin-top:.15em;font:600 clamp(13px,min(1.25vw,2.3vh),20px)/1.35 var(--body);color:#4e3520;text-shadow:0 0 1px rgba(255,248,228,.9),0 0 6px rgba(255,246,222,.55)}
 .k-water{--kc:#1f5f78}.k-raise{--kc:#2c4f9e}.k-jet{--kc:#a4461a}.k-view{--kc:#5f3a8a}.k-cam{--kc:#9a2950}.k-show{--kc:#8a5c0c}.k-cap{--kc:#a3251b}
-.evlist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}
-.evlist li{--kc:#8a5c0c;display:flex;align-items:center;padding:.3em .85em .36em;border-radius:2px;background:linear-gradient(180deg,rgba(236,218,178,calc(var(--paper-a) + .12)),rgba(220,194,144,calc(var(--paper-a) + .12)));box-shadow:inset 0 0 0 1px rgba(110,70,25,.3);font:700 clamp(12px,min(1vw,1.9vh),15px)/1.2 var(--body);color:var(--kc);text-shadow:0 0 1px rgba(255,248,228,.9),0 0 6px rgba(255,246,222,.55);white-space:nowrap;rotate:var(--tilt,0deg);animation:pill .45s cubic-bezier(.2,1.4,.4,1) both}
+.evlist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:100%}
+.evlist li{--kc:#8a5c0c;display:flex;align-items:center;padding:.3em .85em .36em;border-radius:2px;background:linear-gradient(180deg,rgba(236,218,178,calc(var(--paper-a) + .12)),rgba(220,194,144,calc(var(--paper-a) + .12)));box-shadow:inset 0 0 0 1px rgba(110,70,25,.3);font:700 clamp(24px,min(2vw,3.8vh),30px)/1.2 var(--body);color:var(--kc);text-shadow:0 0 1px rgba(255,248,228,.9),0 0 6px rgba(255,246,222,.55);white-space:nowrap;rotate:var(--tilt,0deg);animation:pill .45s cubic-bezier(.2,1.4,.4,1) both}
 .evlist li.gone{animation:pillOut .35s ease both}
 @keyframes pill{from{opacity:0;transform:translateY(-6px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes pillOut{to{opacity:0;transform:scale(.85)}}
@@ -163,7 +163,7 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 @keyframes flashw{from{opacity:1}to{opacity:0}}
 /* final tally: sits below the top edge and grows downward, so beats and growth never clip */
 /* --ty moves the whole total (label and number) down when its size calls for it; it eases in with the size step, so the move hides inside the pop */
-.tally{position:absolute;left:50%;top:clamp(34px,7.5vh,84px);transform:translate(-50%,var(--ty,0px));display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;transition:transform .55s cubic-bezier(.25,.85,.3,1)}
+.tally{position:absolute;left:0;top:clamp(34px,7.5vh,84px);transform:translate(calc(var(--tx,50vw) - 50%),var(--ty,0px));display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;transition:transform .55s cubic-bezier(.25,.85,.3,1)}
 .tally.done{transition-duration:.9s}
 .t-kicker{font:700 clamp(13px,min(1.3vw,2.4vh),20px) var(--body);letter-spacing:.3em;color:var(--lamp);text-shadow:0 2px 0 #0009;transition:transform .55s cubic-bezier(.2,1.5,.4,1)}
 /* the number's size: 1em below 100, ×1.5 for every hundred from the TALLY_SIZE table; it grows from its centre, with an overshoot */
@@ -171,6 +171,8 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .t-beat{position:relative;display:flex;justify-content:center;transform-origin:50% 50%;will-change:transform}
 #tally-num{font-size:1em}
 #tally-num.flash{animation:numFlash .4s ease-out}
+/* the level-up flash brightens the number's layer (done by the compositor, so the big digits aren't redrawn) */
+#tally-beat.flash{animation:beatFlash .4s ease-out}@keyframes beatFlash{from{filter:brightness(2.1)}}
 @keyframes numFlash{from{color:#fff;-webkit-text-stroke-color:#7a4a10}}
 /* light behind the number, stronger with every hundred */
 .t-rays{position:absolute;left:50%;top:50%;width:3.4em;height:3.4em;margin:-1.7em 0 0 -1.7em;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,120,0) 0 8deg,rgba(255,214,120,.3) 8deg 16deg);-webkit-mask:radial-gradient(closest-side,#000 22%,transparent 100%);mask:radial-gradient(closest-side,#000 22%,transparent 100%);opacity:var(--rays,0);transition:opacity .6s;animation:tSpin 16s linear infinite;z-index:-1;pointer-events:none}
@@ -178,21 +180,21 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .t-ring{position:absolute;left:50%;top:50%;width:2.4em;height:2.4em;margin:-1.2em 0 0 -1.2em;border-radius:50%;border:.09em solid #ffd56a;box-sizing:border-box;pointer-events:none;animation:tRing .75s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes tRing{from{transform:scale(.35);opacity:.95}to{transform:scale(2.4);opacity:0}}
 /* the jar's result: a torn slip from the steward's ledger drops in with the score, then the master of the feast stamps it */
-.jres{position:absolute;left:50%;top:22%;transform:translateX(-50%);pointer-events:none;z-index:2}
+.jres{position:absolute;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;z-index:2}
 .jres-sheet{position:relative;display:flex;flex-direction:column;align-items:center;gap:.1em;padding:.7em 2em .85em;background:radial-gradient(120% 150% at 50% 45%,transparent 50%,rgba(120,78,28,.32) 100%),repeating-linear-gradient(0deg,rgba(120,88,40,.05) 0 2px,transparent 2px 5px),linear-gradient(180deg,#efdeb7,#e1c896);text-align:center;rotate:-1.5deg;
   clip-path:polygon(0 3%,6% 0,13% 2%,21% 0,30% 1.5%,38% 0,47% 2%,55% 0,63% 1.5%,72% 0,80% 2%,88% 0,95% 1.5%,100% 0,99% 50%,100% 97%,93% 100%,85% 98%,77% 100%,68% 98.5%,60% 100%,51% 98%,43% 100%,34% 98.5%,26% 100%,17% 98%,9% 100%,2% 98%,0 100%,1% 50%);
   animation:jresIn .5s cubic-bezier(.2,1.35,.4,1) both}
 .jres::before{content:'';position:absolute;inset:6px -4px -8px 4px;background:rgba(0,0,0,.42);filter:blur(7px);rotate:-1.5deg;z-index:-1;animation:jresIn .5s cubic-bezier(.2,1.35,.4,1) both}
 .jres-no{font:700 clamp(11px,1vw,14px)/1.4 var(--body);letter-spacing:.22em;color:#7a5a36}
-.jres b{font:400 clamp(48px,7vw,112px)/1.05 'CanaScore',var(--display);font-variant-numeric:tabular-nums;color:#ffe3a6;-webkit-text-stroke:.1em #2a1608;paint-order:stroke fill;text-shadow:0 .06em 0 #2a1608;animation:bump .45s cubic-bezier(.2,1.7,.4,1) .12s both}
+.jres b{font:400 clamp(144px,min(21vw,36vh),336px)/1 'CanaScore',var(--display);font-variant-numeric:tabular-nums;color:#ffe3a6;-webkit-text-stroke:.1em #2a1608;paint-order:stroke fill;text-shadow:0 .06em 0 #2a1608;animation:bump .45s cubic-bezier(.2,1.7,.4,1) .12s both}
 .jres-sub{font:700 clamp(15px,1.6vw,24px)/1.3 var(--body);color:#5e4228}
 .jres.over b{color:#cfe2ea}
 /* the stamp: double-ruled box in seal ink, slammed down at an angle a moment after the slip lands */
-.jres-stamp{--sc:#b3261e;position:absolute;right:-2.3em;bottom:-.85em;display:flex;flex-direction:column;align-items:center;gap:.08em;padding:.4em .7em .45em;border:.2em double var(--sc);border-radius:.25em;color:var(--sc);font:800 clamp(17px,1.75vw,27px)/1.1 var(--display);font-style:normal;white-space:nowrap;rotate:-12deg;
+.jres-stamp{--sc:#b3261e;position:absolute;right:-2.3em;bottom:-.85em;display:flex;flex-direction:column;align-items:center;gap:.08em;padding:.4em .7em .45em;border:.2em double var(--sc);border-radius:.25em;color:var(--sc);font:800 clamp(25px,2.6vw,40px)/1.1 var(--display);font-style:normal;white-space:nowrap;rotate:-12deg;
   -webkit-mask:repeating-radial-gradient(circle at 28% 36%,#000 0 2.6px,rgba(0,0,0,.86) 2.6px 3.4px);mask:repeating-radial-gradient(circle at 28% 36%,#000 0 2.6px,rgba(0,0,0,.86) 2.6px 3.4px);
   background:rgba(244,228,192,.86);box-shadow:0 2px 0 rgba(0,0,0,.08);animation:stampIn .34s cubic-bezier(.3,1.5,.5,1) .5s both}
 .jres-stamp small{font:400 1.55em/1 'CanaScore',var(--display);letter-spacing:.02em}
-.jres.t1 .jres-stamp{--sc:#2a5f86}.jres.t2 .jres-stamp{--sc:#a14a14}.jres.t3 .jres-stamp{--sc:#b3261e;font-size:clamp(19px,2vw,31px)}.jres.over .jres-stamp{--sc:#3f5866}
+.jres.t1 .jres-stamp{--sc:#2a5f86}.jres.t2 .jres-stamp{--sc:#a14a14}.jres.t3 .jres-stamp{--sc:#b3261e;font-size:clamp(28px,3vw,46px)}.jres.over .jres-stamp{--sc:#3f5866}
 .jres.stamped .jres-sheet{animation:jresIn .5s cubic-bezier(.2,1.35,.4,1) both,sheetHit .28s ease-out .62s}
 @keyframes jresIn{from{opacity:0;transform:translateY(-34px) rotate(-4deg) scale(.92)}to{opacity:1;transform:none}}
 @keyframes stampIn{0%{opacity:0;transform:scale(2.6)}55%{opacity:1;transform:scale(.9)}100%{opacity:.94;transform:scale(1)}}
@@ -275,8 +277,10 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .board-actions,.result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.board-actions .text-btn{font-size:12px;padding:7px 9px}
 .menu-dialog{box-sizing:border-box;width:min(360px,calc(100vw - 40px));padding:26px 26px 22px;border:1px solid var(--panel-line);border-radius:6px;background:var(--panel-bg);color:var(--ink);box-shadow:var(--panel-edge);text-align:center}
 .menu-dialog[open]{display:flex;flex-direction:column;gap:12px}.menu-dialog::backdrop{background:#0009}.menu-dialog h2,.menu-dialog p{margin:0}.menu-dialog h2{font:800 24px/1.3 var(--display)}.menu-dialog p{color:var(--ink-dim);font-size:15px}.menu-actions{display:flex;gap:10px;justify-content:center;margin-top:6px}.menu-dialog .btn-next{align-self:auto;font-size:16px;padding:.6em 1.2em}.menu-dialog .text-btn{border:0;background:none;color:var(--ink-dim);text-decoration:underline;text-underline-offset:4px;font-size:15px}.credits{width:min(560px,calc(100vw - 40px));text-align:left}.credits h2{text-align:center}.credits p,.credits li{font-size:13px;line-height:1.6}.credits ul{margin:0;padding-left:1.1em;color:var(--ink-dim)}.credits a{color:var(--lamp-hi)}.credits .menu-actions{justify-content:center}
-.top{width:min(700px,calc(100vw - 340px))}.b-kicker{font-size:12px}.bpad #banner-main{font-size:clamp(22px,3vw,42px)}.bpad #banner-sub{font-size:clamp(12px,1.2vw,16px)}
-.tf-tag{max-width:180px}.tf-paper{padding:.45em .8em .55em}.tf-tag b{font-size:clamp(15px,1.5vw,22px)}
+/* event scroll: text at twice its old size (capped by the screen's height), the scroll as wide as the screen allows */
+.top{width:min(1240px,calc(100vw - 48px))}.b-kicker{font-size:24px}.bpad #banner-main{font-size:clamp(44px,min(6vw,11vh),84px)}.bpad #banner-sub{font-size:clamp(24px,min(2.4vw,4.4vh),32px)}.banner .paper{padding:.55em 2.2em .75em}
+/* transformation scroll: twice the size, hung lower on the right so the wide event scroll at the top clears it */
+.tf-tag{max-width:min(360px,28vw);top:clamp(150px,34vh,330px)}.tf-paper{padding:.6em 1.1em .75em}.tf-tag b{font-size:clamp(30px,3vw,44px)}.tf-k{font-size:22px}.tf-tag small{font-size:23px}
 @media(max-width:760px){.board{padding:12px;width:min(300px,calc(100vw - 32px));max-height:31vh;overflow:auto}.board .list{max-height:14vh}.top{width:calc(100vw - 32px);top:74px}.tf-tag{max-width:145px}.bpad #banner-main{font-size:24px}}
 @media(max-height:560px) and (orientation:landscape){.board{top:12vh;bottom:auto;transform:none;max-height:65vh}.board .list{max-height:28vh}}
 @media(prefers-reduced-motion:reduce){.loading-fill{transition:none}}
@@ -346,6 +350,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .grp-btn:hover:not(:disabled){background:#a87f463d;color:#f2e2bc}.grp-btn:disabled{opacity:.28;cursor:default}
 .grp-add{margin-left:8px;font-size:21px}
 .board:not(.home-board) .grp-btn,.board:not(.home-board) .grp-form{display:none}
+/* after a game the board is the big one, without the start screen's controls */
+.board.ingame .grp-btn,.board.ingame .grp-form,.board.ingame #btn-export{display:none}
 .grp-form{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
 .grp-input{width:min(15em,60%);box-sizing:border-box;padding:7px 10px;border:1px solid #8f775088;border-radius:4px;background:#00000059;color:#eadcc0;font:600 15px/1.4 var(--body);outline:none}
 .grp-input:focus{border-color:#c9a25e;box-shadow:0 0 0 2px #c9a25e33}
@@ -2146,6 +2152,8 @@ function showJarResult(j, main, sub, cls, sc) {
 // The total's size at each hundred: every hundred is ×1.5 on the size before it (1.5^n), written out here.
 // 0-99 → ×1, 100 → ×1.5, 200 → ×2.25 ... 700 → ×17.09, 800 → ×25.63, 900 → ×38.44 (the highest total there is).
 const TALLY_SIZE = [1, 1.5, 2.25, 3.375, 5.0625, 7.59375, 11.390625, 17.0859375, 25.62890625, 38.443359375];
+// counting speed (points a second): full speed, slowing only over the last 8% of the final score, down to a crawl
+const TALLY_FAST = 320, TALLY_SLOW = 0.08, TALLY_CRAWL = 14;
 // Where the number sits at each of those sizes. The number grows from its centre; its top stays where it started until
 // the number's centre reaches the middle of the screen, after which it grows around the middle. A size larger than the
 // screen stops at the largest that fits. Measured once when the count starts (and again on a resize), not per step.
@@ -2162,7 +2170,9 @@ function tallyFit(m, s0, top, bottom, wMax) {
   const cy = Math.max(top + half, Math.min((top + bottom) / 2, m.y0 + (s - 1) * m.h1 / 2));
   return { s, ty: Math.round(cy - m.y0), kdy: Math.round(-(s - 1) * m.h1 / 2) };
 }
+let tallyS = 1;
 function tallyApply(f) {
+  tallyS = f.s; D['tally-rays'].style.scale = String(Math.min(1, 5 / f.s));
   D['tally-grow'].style.transform = `scale(${f.s})`; D.tally.style.setProperty('--ty', `${f.ty}px`);
   D.tally.querySelector('.t-kicker').style.transform = `translateY(${f.kdy}px)`;
 }
@@ -2170,34 +2180,43 @@ const tally = {
   started: false, doneAt: 0,
   reset() {
     D.tally.classList.remove('done');
-    Object.assign(this, { started: false, doneAt: 0, t: 0, shown: 0, target: 0, final: 0, items: [], tick: 0, silver: false, gold: false, record: false, lvl: 0, bs: 1, bv: 0, kicks: [], lastBeat: -9, shake: 0 });
+    Object.assign(this, { started: false, doneAt: 0, t: 0, shown: 0, target: 0, final: 0, items: [], tick: 0, tickAt: -9, drawAt: -9, cc: null, ccAt: -9, silver: false, gold: false, record: false, lvl: 0, bs: 1, bv: 0, kicks: [], lastBeat: -9, shake: 0 });
     D.tally.hidden = true; D['tally-num'].className = 'n3d'; D['tally-beat'].style.transform = ''; D['tally-rays'].style.setProperty('--rays', '0');
-    this.m = null; this.plan = null; tallyApply({ s: 1, ty: 0, kdy: 0 }); this.draw();
+    this.m = null; this.plan = null; tallyApply({ s: 1, ty: 0, kdy: 0 }); this.draw(true);
   },
   // the size table laid onto this screen: one { s, ty, kdy } per hundred
   replan() {
-    this.m = tallyMeasure(); const W = innerWidth, H = innerHeight, top = 12 + this.m.kh;
-    this.plan = TALLY_SIZE.map(s0 => tallyFit(this.m, s0, top, H - 12, W * 0.94));
+    // centred in the room left of the leaderboard, as wide as that room
+    this.m = tallyMeasure(); const H = innerHeight, top = 12 + this.m.kh, r = boardRoom();
+    this.setX((r.L + r.R) / 2);
+    this.plan = TALLY_SIZE.map(s0 => tallyFit(this.m, s0, top, H - 12, r.R - r.L));
   },
+  setX(x) { D.tally.style.setProperty('--tx', `${Math.round(x)}px`); this.cc = null; },
   place(lvl) { if (this.plan) tallyApply(this.plan[Math.min(lvl, this.plan.length - 1)]); },
   // on the result screen the number keeps its size where there's room for it: above the result card, between it and the board
   placeResult() {
+    // above the result card (or the name card), in the room left of the board
     if (!this.m) return;
-    const W = innerWidth, top = 12 + this.m.kh, c = (D.result.hidden ? D['name-card'] : D.result).getBoundingClientRect(), bd = D.board.getBoundingClientRect();
-    const bottom = Math.max(top + this.m.h1 * 1.2, c.top - 14), side = Math.min(W / 2 - c.right, D.board.hidden ? W / 2 : bd.left - W / 2);
-    const wMax = side > this.m.w1 ? side * 2 - 24 : W * 0.94;
-    tallyApply(tallyFit(this.m, TALLY_SIZE[Math.min(this.lvl, TALLY_SIZE.length - 1)], top, bottom, wMax));
+    const top = 12 + this.m.kh, c = (D.result.hidden ? D['name-card'] : D.result).getBoundingClientRect(), r = boardRoom();
+    const bottom = Math.max(top + this.m.h1 * 1.2, c.top - 14);
+    this.setX((r.L + r.R) / 2);
+    tallyApply(tallyFit(this.m, TALLY_SIZE[Math.min(this.lvl, TALLY_SIZE.length - 1)], top, bottom, r.R - r.L));
   },
   start() {
     this.started = true; this.t = 0; this.final = st.total; this.best = rows.length ? Math.max(...rows.map(r => Number(r.score) || 0)) : 0;
-    D.tally.hidden = false; this.replan(); this.draw();
     D.board.hidden = false; D.board.classList.remove('slide'); void D.board.offsetWidth; D.board.classList.add('slide'); renderBoard(); D['board-list'].scrollTop = 0;
+    D.tally.hidden = false; this.replan(); this.draw(true);
     this.items = st.jars.map((j, k) => ({ j, k, at: 0.7 + k * 1.15, state: 'wait', t: 0, el: null }));
   },
-  center() { const r = D['tally-num'].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; },
-  draw() {
-    const v = Math.floor(this.shown || 0), el = D['tally-num'];
-    if (el.textContent !== String(v)) { el.textContent = v; el.dataset.v = v; }
+  center() {
+    if (!this.cc || this.t - this.ccAt > 0.2) { const r = D['tally-num'].getBoundingClientRect(); this.cc = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; this.ccAt = this.t; }
+    return this.cc;
+  },
+  draw(force) {
+    // the digits are redrawn at most 30 times a second (at this size each new number is a fresh picture for the page);
+    // the last one always shows
+    const v = Math.floor(this.shown || 0), el = D['tally-num'], now = performance.now();
+    if (el.textContent !== String(v) && (force || v >= this.final || now - this.drawAt > 33)) { el.textContent = v; el.dataset.v = v; this.drawAt = now; }
     // ×1.5 on the previous size for every hundred points (TALLY_SIZE), placed by the plan worked out at the start
     const lvl = Math.floor(v / 100);
     if (lvl !== this.lvl) { const up = lvl > this.lvl; this.lvl = lvl; this.place(lvl); if (up && this.started) this.levelUp(lvl); }
@@ -2216,8 +2235,8 @@ const tally = {
   levelUp(lvl) {
     const c = this.center(), g = D['tally-grow'], el = D['tally-num'];
     this.beat(true); this.shake = Math.min(1.2, 0.5 + lvl * 0.08);
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-    if (!RM) { const ring = document.createElement('i'); ring.className = 't-ring'; g.append(ring); setTimeout(() => ring.remove(), 800); }
+    const bt = D['tally-beat']; bt.classList.remove('flash'); void bt.offsetWidth; bt.classList.add('flash');
+    if (!RM) { const ring = document.createElement('i'); ring.className = 't-ring'; ring.style.scale = String(Math.min(1, 5 / tallyS)); g.append(ring); setTimeout(() => ring.remove(), 800); }
     pops.word(`${lvl * 100}점!`, V3(SPACING * 2.5, 0.55, 1.2), { cls: 'note lvl', life: 1.3, size: 0.9 });
     tallyBurst(c, 14 + lvl * 3, 0.9 + lvl * 0.12);
     D['tally-rays'].style.setProperty('--rays', Math.min(0.95, lvl * 0.13).toFixed(2));
@@ -2247,16 +2266,18 @@ const tally = {
       }
     }
     if (this.shown < this.target) {
-      // speed falls as the count nears the player's final score
-      const x = this.final > 0 ? this.shown / this.final : 1, speed = 360 * Math.pow(1 - x, 1.15) + 12, prev = this.shown;
+      // full speed until the last TALLY_SLOW of the player's final score, then it slows to a crawl for the last points
+      const x = this.final > 0 ? this.shown / this.final : 1, prev = this.shown;
+      const speed = x < 1 - TALLY_SLOW ? TALLY_FAST : TALLY_CRAWL + (TALLY_FAST - TALLY_CRAWL) * Math.pow((1 - x) / TALLY_SLOW, 2);
       this.shown = Math.min(this.target, this.shown + speed * rdt);
-      this.tick += this.shown - prev; if (this.tick >= 5) { this.tick = 0; audio.tick(this.shown); }
+      // a tick every 5 points, but no more than about 22 a second
+      this.tick += this.shown - prev; if (this.tick >= 5 && this.t - this.tickAt > 0.045) { this.tick = 0; this.tickAt = this.t; audio.tick(this.shown); }
       // the heart keeps beating while the number climbs
       if (this.t - this.lastBeat > 0.27) { this.lastBeat = this.t; this.beat(false); }
       if (prev < 400 && this.shown >= 400) { this.silver = true; D['tally-num'].classList.add('silver'); audio.heart(false); later(0.25, () => audio.tiring(false)); sparkleBurst(V3(SPACING * 2.5, 1.6, 0.4), 60, ICE, 1.6, 1.4); }
       if (prev < 500 && this.shown >= 500) { this.gold = true; D['tally-num'].classList.remove('silver'); D['tally-num'].classList.add('gold'); audio.heart(true); later(0.3, () => audio.tiring(true)); flashWhite(); confetti(60); sparkleBurst(V3(SPACING * 2.5, 1.7, 0.4), 140, GOLD, 2.4, 1.8); }
       if (this.best > 0 && !this.record && prev < this.best + 1 && this.shown >= this.best + 1) { this.record = true; pops.word('신기록!', V3(SPACING * 2.5, 1.9, 0.4), { cls: 'hot', life: 2, size: 1.3 }); audio.bonus(2); }
-      this.draw();
+      this.draw(this.shown >= this.target);
     }
     this.spring(rdt);
     if (!this.doneAt && this.items.every(i => i.state === 'done') && this.shown >= this.final) {
@@ -4185,8 +4206,8 @@ function cameraStep(rdt) {
       tgt.fov += fx.fovAdd;
     }
   } else if (st.gathered || st.mode === 'result') {
-    // during the tally the leaderboard sits on the right, so the jars move left of it
-    const g = GATHER_POSE(), off = st.mode === 'finale' && innerWidth > 760 && innerWidth > innerHeight ? 0.5 : 0; g.pos.x += Math.sin(st.rt * 0.2) * 0.25 + off; g.look.x += off; tgt = g;
+    // once the leaderboard is up on the right, the jars move into the room left of it
+    const g = GATHER_POSE(), off = D.board.hidden ? 0 : st.camSide || 0; g.pos.x += Math.sin(st.rt * 0.2) * 0.25 + off; g.look.x += off; tgt = g;
   }
   if (tgt) { const k = 1 - Math.exp(-rdt * 3.2); cam.pos.lerp(tgt.pos, k); cam.look.lerp(tgt.look, k); cam.fov += (tgt.fov - cam.fov) * k; }
 }
@@ -4488,8 +4509,8 @@ function boardView(list) {
 function renderBoard() {
   if (boardLock) { boardDirty = true; return; }
   boardDirty = false;
-  const home = st.mode === 'attract' || st.mode === 'loading';
-  D.board.classList.toggle('home-board', home); if (home) D.board.hidden = false;
+  const home = st.mode === 'attract' || st.mode === 'loading', big = home || st.mode === 'finale' || st.mode === 'result';
+  D.board.classList.toggle('home-board', big); D.board.classList.toggle('ingame', !home); if (home) D.board.hidden = false;
   if (!home) closeGroupForm();
   renderGroup();
   const list = D['board-list'], tailEl = D['board-tail'], keep = list.scrollTop; list.replaceChildren(); tailEl.replaceChildren();
@@ -4497,7 +4518,7 @@ function renderBoard() {
   const all = rows.map(r => ({ r, me: !!(r.id && r.id === st.lastId) }));
   if (st.myRec && !st.lastId) all.splice(all.filter(d => (Number(d.r.score) || 0) >= st.myRec.score).length, 0, { r: st.myRec, me: true });
   const { top, tail } = boardView(all);
-  if (!top.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = boardMode === 'loading' ? '기록을 불러오는 중…' : '아직 기록이 없어요'; list.append(li); tailEl.hidden = true; liftBoard(); return; }
+  if (!top.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = boardMode === 'loading' ? '기록을 불러오는 중…' : '아직 기록이 없어요'; list.append(li); tailEl.hidden = true; liftBoard(); st.camSide = boardSideOffset(); return; }
   top.forEach(d => list.append(boardRow(d.r, d.rank, d.me)));
   if (tail.length) {
     // the player who just finished is always among the rows shown
@@ -4508,7 +4529,19 @@ function renderBoard() {
     if (tail.length > shown.length) { const more = document.createElement('li'); more.className = 'tail-more'; more.textContent = `외 ${tail.length - shown.length}명`; tailEl.append(more); }
   }
   tailEl.hidden = !tail.length;
-  list.scrollTop = keep; liftBoard();
+  list.scrollTop = keep; liftBoard(); st.camSide = boardSideOffset();
+}
+function boardRoom() {
+  // the free strip left of the board (x from, x to), from the layout (no transforms: the board may still be sliding in)
+  const W = innerWidth, bl = D.board.hidden ? W : D.board.offsetLeft;
+  return { L: 12, R: Math.max(W * 0.4, Math.min(W - 12, bl - 16)) };
+}
+function boardSideOffset() {
+  // how far the camera moves right (metres) to centre the jars in that strip; none on narrow or portrait screens
+  if (D.board.hidden || !(st.mode === 'finale' || st.mode === 'result') || innerWidth <= 760 || innerWidth <= innerHeight) return 0;
+  const W = innerWidth, H = innerHeight, r = boardRoom(), g = GATHER_POSE();
+  const perPx = 2 * g.pos.distanceTo(g.look) * Math.tan(THREE.MathUtils.degToRad(g.fov) / 2) / H;
+  return Math.max(0, (W / 2 - (r.L + r.R) / 2) * perPx);
 }
 function liftBoard() {
   // keep the tied rows on screen: if the tail would run off the bottom, the board rises by that much (not past the top)
@@ -4518,7 +4551,7 @@ function liftBoard() {
   const over = t.getBoundingClientRect().bottom - (innerHeight - 12), room = b.getBoundingClientRect().top - 12;
   if (over > 0 && room > 0) b.style.setProperty('--lift', `${Math.round(Math.min(over, room))}px`);
 }
-window.addEventListener('resize', () => liftBoard());
+window.addEventListener('resize', () => { liftBoard(); st.camSide = boardSideOffset(); });
 function boardBurst(rect) {
   // a ring of sparks around the row that just landed
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, cols = ['#ffd27a', '#fff3c4', '#ffb347', '#ffffff'];
