@@ -460,6 +460,21 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .board-heading{margin-bottom:8px}.board.home-board .board-heading h2{font-size:30px}.board-caption{margin-top:3px;font-size:12px}.board.home-board .list li{min-height:40px;padding:5px 2px;gap:8px}.board.home-board .rk{font-size:23px}.board.home-board .nm{font-size:17px}.board.home-board .nm small{font-size:11px;margin-top:1px}.board.home-board .sc{font-size:27px}.board.home-board .list .empty{min-height:70px;padding:10px;font-size:17px}.board.home-board .board-actions{margin-top:8px;padding-top:5px;gap:8px}.board.home-board .text-btn{min-height:32px;font-size:12px;padding:4px 0}.board.home-board .note{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.start .btn-start,.start .name{transition:none}}
+/* the % (jar 1) and the water bar under it (jars 1-2): a thin glass tube, the water's edge laps (the spring and the
+   sway are in lvBar; the shimmer and the bright crest at the edge are here) */
+.level{display:flex;flex-direction:column;align-items:flex-end}
+.lv-bar{position:relative;display:block;width:2.6em;height:clamp(6px,.62vw,11px);margin-top:.14em;border-radius:99px;background:rgba(10,14,20,.55);box-shadow:inset 0 0 0 1px rgba(201,241,250,.3),0 2px 10px rgba(0,0,0,.45);overflow:hidden}
+.level.bar-only .lv-num{display:none}
+.level.bar-only .lv-bar{margin-top:0}
+.lv-fill{position:absolute;inset:0;border-radius:inherit;transform:translateX(-100%);background:linear-gradient(90deg,#1d6a8e,#3aa4cc 55%,#8fdcef);will-change:transform;transition:background .3s}
+.lv-fill::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0 40%,rgba(255,255,255,.2) 40% 52%,transparent 52%) 0 0/34px 100%;animation:lvShim 1.3s linear infinite}
+.lv-fill::after{content:'';position:absolute;right:0;top:-35%;bottom:-35%;width:5px;border-radius:50%;background:#e8fbff;box-shadow:0 0 8px 2px rgba(201,241,250,.85);animation:lvCrest .45s ease-in-out infinite alternate}
+@keyframes lvShim{to{background-position:34px 0}}
+@keyframes lvCrest{from{transform:scaleY(.7) translateX(1px);opacity:.7}to{transform:scaleY(1.15) translateX(-1px);opacity:1}}
+.level.hot .lv-fill::after{background:#fff3c4;box-shadow:0 0 10px 3px rgba(243,182,92,.85)}
+.level.bad .lv-fill{background:linear-gradient(90deg,#7a1f16,#c4433c 60%,#ff9a86)}
+.level.bad .lv-fill::after{background:#ffd9c6;box-shadow:0 0 10px 3px rgba(255,120,90,.85)}
+@media (prefers-reduced-motion:reduce){.lv-fill::before,.lv-fill::after{animation:none}}
 /* ===== phones (v32) ===== Only touch screens match anything below ((hover:none) and (pointer:coarse)): a desktop or a
    laptop with a mouse or trackpad never does, so the layout above is theirs untouched.
    PP = a phone held upright (600px wide or less), PL = a phone on its side (500px tall or less). Tablets only get the
@@ -541,6 +556,10 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .jres b{font-size:clamp(84px,27vw,124px)}
   .jres-stamp{font-size:clamp(28px,8.5vw,40px)}
   .jres.t3 .jres-stamp{font-size:clamp(31px,9.5vw,44px)}
+  /* the % and the bar: right side, a third of the way down (under the event scroll, above the transformation tag) */
+  .level{right:max(14px,env(safe-area-inset-right,0px));top:30%;font-size:clamp(38px,11vw,50px)}
+  .lv-bar{height:6px}
+  .cloth{right:8px;top:27%;width:min(48vw,220px);height:16svh}
   /* results: one column from the bottom up - board, result card, then the total in the room left above them. While a
      name is asked for, the name card goes to the top (clear of the keyboard) and the total sits between it and the board */
   .tally{top:calc(max(14px,env(safe-area-inset-top,0px)) + 8px)}
@@ -600,6 +619,10 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .jres b{font-size:clamp(96px,34svh,150px)}
   .jres-stamp{font-size:clamp(40px,12.5svh,60px)}
   .jres.t3 .jres-stamp{font-size:clamp(44px,14svh,68px)}
+  /* the % and the bar: right side, under the event scroll and above the transformation tag */
+  .level{right:max(20px,env(safe-area-inset-right,0px));top:34svh;font-size:clamp(36px,13svh,56px)}
+  .lv-bar{height:6px}
+  .cloth{right:10px;top:30svh;width:min(30vw,240px);height:22svh}
   /* results: the board on the right as before; the result card bottom-left, the name card top-left (above the
      keyboard); the total in the tallest strip left between them */
   .result{left:max(12px,env(safe-area-inset-left,0px));right:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));transform:none;width:calc(52vw - 24px - env(safe-area-inset-left,0px));max-width:none;padding:10px 14px 9px}
@@ -634,7 +657,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
       <div class="hud-left">
       </div>
     </div>
-    <p id="level" class="level">0%<small id="level-sub"></small></p>
+    <p id="level" class="level"><span id="level-num" class="lv-num">0%</span><small id="level-sub" hidden></small><span class="lv-bar" aria-hidden="true"><i id="level-fill" class="lv-fill"></i></span></p>
     <p id="prompt" class="prompt" hidden></p>
     <div id="cloth" class="cloth" hidden></div>
   </div>
@@ -815,36 +838,28 @@ const BONUS = [
 ];
 const EVENT_GAP = 0.5, SAFE_LEVEL = 90, REACT = 0.6, EV_START = 10, GUIDE_T = 3;   // the countdown after the how-to cards: seconds, one number per second
 // stage table: each jar takes one more piece of information away; conc is how many events may run at once
-// jar 1 shows the max line on the cut-open jar (no number), from jar 2 on only the outside of the jar
+// jar 1: the cut-open jar with its max line, the % on the right and the water bar under it
+// jar 2: the cut-open jar and the bar alone (no number); from jar 3 on only the outside of the jar
 const STAGES = [
-  { line: true, pct: false, cut: 'open', zoom: true, conc: 0 },
-  { line: false, pct: false, cut: 'hidden', zoom: true, conc: 1 },
-  { line: false, pct: false, cut: 'hidden', zoom: true, conc: 2 },
-  { line: false, pct: false, cut: 'hidden', zoom: false, conc: 3 },
-  { line: false, pct: false, cut: 'hidden', zoom: false, conc: 4 },
-  { line: false, pct: false, cut: 'hidden', zoom: false, conc: 5 }
+  { line: true, pct: true, bar: true, cut: 'open', zoom: true, conc: 0 },
+  { line: false, pct: false, bar: true, cut: 'open', zoom: true, conc: 2 },
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: true, conc: 2 },
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 3 },
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 3 },
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 5 }
 ];
 // When events come: by time, not by how full the jar is. Once a jar passes EV_START (10%) its event clock runs while
-// water is going in. Each jar deals its own row of gaps in a random order (only that jar's values); once the row is
-// used up, its shortest gap repeats. Gaps are seconds of pouring, measured from the previous event; later jars have
-// shorter gaps. The rows are even (longest about 1.3× the shortest), so what keeps the rhythm from feeling the same
-// every time is on top of them:
+// water is going in. Each jar has one repeat time (EV_EVERY: seconds of pouring from the previous event); what keeps
+// the rhythm from feeling the same every time is on top of it:
 //   - every gap is stretched or squeezed by up to EV_JITTER (±15%) at random
-//   - now and then (EV_BURST, 15% per gap, from the jar with two events at once on) a burst: the next two gaps at half
-//     length and the one after at double, so the three still add up to three ordinary gaps (the same number of events)
+//   - now and then (EV_BURST, 15% per gap, where two or more events may run at once) a burst: the next two gaps at
+//     half length and the one after at double, so the three still add up to three ordinary gaps (the same count)
 //   - never the same kind of event twice in a row (see nextEventId)
-// No cap on how many, and no level where they stop: they keep coming until the jar is done. An empty row means no
-// events in that jar (the first jar is practice).
-// (A jar takes 12 s of steady pouring; from 10% to the brim at a steady pour these rows give about 4, 6, 8, 11 and 15
-// events in jars 2-6, more when events slow the water, fewer when the slots for events at once are full.)
-const EV_GAPS = [
-  [],                                 // jar 1: practice, no events
-  [2.9, 2.7, 2.5, 2.3, 2.1],          // jar 2
-  [2.1, 1.95, 1.8, 1.7, 1.6],         // jar 3
-  [1.6, 1.5, 1.4, 1.3, 1.2],          // jar 4
-  [1.15, 1.05, 1.0, 0.95, 0.9],       // jar 5
-  [0.85, 0.8, 0.75, 0.7, 0.65]        // jar 6
-];
+// No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
+// jar (the first jar is practice).
+// (A jar takes 12 s of steady pouring; from 10% to the brim that is about 3-4, 4, 5, 7 and 11 events in jars 2-6,
+// more when events slow the water, fewer when the slots for events at once are full.)
+const EV_EVERY = [0, 3, 2.5, 2, 1.5, 1];
 const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2];
 // How likely each kind is to be picked next. 'water' events take water out of the jar: twice as likely as any other kind.
 const EV_WEIGHT = { water: 2, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persist: 1 };
@@ -2103,6 +2118,7 @@ const audio = (() => {
 
 // ============================================================ DOM
 const D = {};
+for (const id of ['level-num', 'level-fill']) D[id] = document.getElementById(id);
 for (const id of ['start', 'board', 'hud', 'bwrap', 'banner', 'banner-kicker', 'banner-main', 'banner-sub', 'evlist', 'guide', 'guide-bar', 'guide-num', 'count', 'count-num', 'pops', 'jres', 'jres-no', 'jres-main', 'jres-sub', 'jres-bonus', 'tally', 'tally-num', 'tally-grow', 'tally-beat', 'tally-rays', 'fade', 'flashw', 'finale', 'finale-sub', 'result', 'r-name', 'r-total', 'r-jars', 'r-summary', 'r-water', 'r-rank', 'name', 'level', 'level-sub', 'prompt', 'cloth', 'loading', 'board-list', 'board-note', 'tf-tag', 'tf-name', 'tf-sub', 'tf-row2', 'tf-name2', 'tf-sub2', 'frame']) D[id] = document.getElementById(id);
 const setText = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
 const LOADING_QUIPS = {
@@ -3139,8 +3155,8 @@ function smokeActor(j) {
   }, end() { removeObj(br); } };
 }
 function prankActor(j) {
-  // the bridegroom's friend throws a cloth over the jar (and over the number, while it is shown)
-  const c = makeDrape(j); scene.add(c); const showPct = STAGES[j.i].pct; if (showPct) D.cloth.hidden = false;
+  // the bridegroom's friend throws a cloth over the jar (and over the number or the bar, while one is shown)
+  const c = makeDrape(j); scene.add(c); const showPct = STAGES[j.i].pct || STAGES[j.i].bar; if (showPct) D.cloth.hidden = false;
   let t = 0, said = false; const fd = fader();
   return { update(dt) {
     t += dt; let y, rz = 0;
@@ -3998,12 +4014,13 @@ function planEvents() {
   st.pool = {}; st.used = new Set(); st.evCount = { raise: 0, persist: 0 };
   for (const c of Object.keys(EV_WEIGHT)) st.pool[c] = [];
   st.evLastCat = null;
-  for (const j of st.jars) { const g = shuffle(EV_GAPS[j.i].slice()); Object.assign(j, { evClock: 0, evN: 0, evKinds: {}, evGaps: g, evBurst: [] }); j.evNext = g.length ? nextGap(j) : Infinity; }
+  for (const j of st.jars) { Object.assign(j, { evClock: 0, evN: 0, evKinds: {}, evBurst: [] }); j.evNext = EV_EVERY[j.i] > 0 ? nextGap(j) : Infinity; }
+  lvBar.jar = -1;   // a new game: the water bar starts from the level, not from where the last game left it
 }
 function nextGap(j) {
-  // the row's gap for this turn (its shortest once the row is used up), stretched or squeezed by up to ±15%; now and
-  // then a burst starts: two quick ones and a long breath (not where only one event may run: the second would just wait)
-  const g = j.evGaps, base = j.evN < g.length ? g[j.evN] : Math.min(...g);
+  // the jar's repeat time, stretched or squeezed by up to ±15%; now and then a burst starts: two quick ones and a long
+  // breath (not where only one event may run: the second would just wait)
+  const base = EV_EVERY[j.i];
   if (!j.evBurst.length && j.evN > 0 && STAGES[j.i].conc >= 2 && Math.random() < EV_BURST) j.evBurst = EV_BURST_SHAPE.slice();
   const k = j.evBurst.length ? j.evBurst.shift() : 1;
   return base * k * rand(1 - EV_JITTER, 1 + EV_JITTER);
@@ -4486,6 +4503,25 @@ function cameraStep(rdt) {
 }
 
 // ============================================================ hud
+// The water bar (under the % on jar 1, alone on jar 2). The fill follows the level on a soft spring, so a sudden change
+// (a scoop taken out, the pour stopping) overshoots and settles back; while water pours in, its edge laps back and
+// forth a little (more while pouring, a slow sway when still). Only what is drawn moves: the % stays exact.
+const LVB_K = 140, LVB_C = 9;   // spring stiffness and damping (about one and a half visible swings after a jolt)
+const lvBar = {
+  jar: -1, x: 0, v: 0, ph: 0, at: 0, drawn: NaN, pour: 0,
+  step(j, lv, show) {
+    const now = performance.now(), dt = this.at ? Math.min(0.05, (now - this.at) / 1000) : 0; this.at = now;
+    const target = Math.max(0, Math.min(100, lv));
+    if (j.i !== this.jar) { this.jar = j.i; this.x = target; this.v = 0; this.pour = 0; }
+    if (!show) return;
+    this.v += ((target - this.x) * LVB_K - this.v * LVB_C) * dt; this.x += this.v * dt;
+    this.pour += ((st.shooting ? 1 : 0) - this.pour) * Math.min(1, dt * 4);
+    this.ph += dt * (4 + 5 * this.pour);
+    const amp = Math.min(1, target / 6) * (0.35 + 1.1 * this.pour);
+    const f = Math.max(0, Math.min(100, this.x + amp * (Math.sin(this.ph) + 0.45 * Math.sin(this.ph * 2.3 + 1))));
+    if (!(Math.abs(f - this.drawn) < 0.04)) { this.drawn = f; D['level-fill'].style.transform = `translateX(${(f - 100).toFixed(2)}%)`; }
+  }
+};
 function hud() {
   renderPills();
   if (st.mode !== 'play') return;
@@ -4494,14 +4530,14 @@ function hud() {
   // only finished jars count here, otherwise this would be a hidden gauge
 
   const live = st.phase === 'ready' || st.phase === 'shoot' || st.phase === 'landing' || st.phase === 'result';
-  const lv = j.spilled ? levelPct(j) : scorePct(j), showPct = sg.pct && !fx.hideHud && live;
-  if (D.level.hidden !== !showPct) D.level.hidden = !showPct;
-  if (showPct) {
-    const text = `${Math.floor(lv)}%`, cls = 'level' + (lv > 100 ? ' bad' : lv >= 90 ? ' hot' : '');
-    if (D.level.firstChild.nodeValue !== text) D.level.firstChild.nodeValue = text;
+  const lv = j.spilled ? levelPct(j) : scorePct(j), on = !fx.hideHud && live, showPct = sg.pct && on, showBar = sg.bar && on;
+  if (D.level.hidden !== !(showPct || showBar)) D.level.hidden = !(showPct || showBar);
+  if (showPct || showBar) {
+    const cls = 'level' + (lv > 100 ? ' bad' : lv >= 90 ? ' hot' : '') + (showPct ? '' : ' bar-only');
+    if (showPct) setText(D['level-num'], `${Math.floor(lv)}%`);
     if (D.level.className !== cls) D.level.className = cls;
-    setText(D['level-sub'], `${tongOf(j).toFixed(2)} / ${capVol(j).toFixed(2)}통`);
   }
+  lvBar.step(j, lv, showBar);
   // the only message at the bottom is the idle warning
   if (st.phase === 'ready' && st.idle > IDLE_LIMIT - 5) setPrompt(`${Math.ceil(IDLE_LIMIT - st.idle)}초 안에 누르지 않으면 0점`, 'bad'); else setPrompt('');
 }
