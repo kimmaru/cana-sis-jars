@@ -868,15 +868,15 @@ const STAGES = [
 // water is going in. Each jar has one repeat time (EV_EVERY: seconds of pouring from the previous event); what keeps
 // the rhythm from feeling the same every time is on top of it:
 //   - every gap is stretched or squeezed by up to EV_JITTER (±15%) at random
-//   - now and then (EV_BURST, 15% per gap, where two or more events may run at once) a burst: the next two gaps at
-//     half length and the one after at double, so the three still add up to three ordinary gaps (the same count)
+//   - in the last jar only (EV_BURST_JARS), now and then (EV_BURST, 15% per gap) a burst: the next two gaps at half
+//     length and the one after at double, so the three still add up to three ordinary gaps (the same count)
 //   - never the same kind of event twice in a row (see nextEventId)
 // No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
 // jar (the first jar is practice).
 // (A jar takes 12 s of steady pouring; from 10% to the brim that is about 3, 3, 4, 4 and 7 events in jars 2-6, more
 // when events slow the water, fewer when the slots for events at once are full.)
 const EV_EVERY = [0, 4, 3.5, 3, 2.5, 1.5];
-const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2];
+const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2], EV_BURST_JARS = [5];   // jar index: 5 = the sixth
 // How likely each kind is to be picked next. 'water' events take water out of the jar: twice as likely as any other kind.
 const EV_WEIGHT = { water: 2, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persist: 1 };
 const PACE_BASE = 1.0, PACE_MAX = 1.7, RAISE_PACE = 1.0; // events at natural speed; they hurry only when others are queued behind them
@@ -4041,9 +4041,9 @@ function planEvents() {
 }
 function nextGap(j) {
   // the jar's repeat time, stretched or squeezed by up to ±15%; now and then a burst starts: two quick ones and a long
-  // breath (not where only one event may run: the second would just wait)
+  // breath (the sixth jar only)
   const base = EV_EVERY[j.i];
-  if (!j.evBurst.length && j.evN > 0 && STAGES[j.i].conc >= 2 && Math.random() < EV_BURST) j.evBurst = EV_BURST_SHAPE.slice();
+  if (!j.evBurst.length && j.evN > 0 && EV_BURST_JARS.includes(j.i) && Math.random() < EV_BURST) j.evBurst = EV_BURST_SHAPE.slice();
   const k = j.evBurst.length ? j.evBurst.shift() : 1;
   return base * k * rand(1 - EV_JITTER, 1 + EV_JITTER);
 }
