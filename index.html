@@ -161,11 +161,12 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .g-card .g-h em{font-style:normal;color:var(--lamp-hi)}.g-card .g-h em.bad{color:var(--danger)}
 .g-card .g-s{font:500 clamp(12px,min(1.1vw,2vh),17px)/1.45 var(--body);color:var(--ink-dim)}
 .g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(14px,min(1.4vw,2.5vh),22px)}
-/* card 5 (the prizes): the words fill the card, the picture beside them smaller */
-.g-card.ge .g-ill{flex:.75 1 0}
-.g-card.ge .g-txt{flex:1.6 1 0;gap:.4em}
-.g-card.ge .g-h{font-size:clamp(26px,min(3.8vw,6.6vh),66px);line-height:1.2}
-.g-card.ge .g-s{font-size:clamp(14px,min(1.7vw,3vh),28px)}
+/* card 5 (the prizes): the heading on one line across the card, under it the words and the picture side by side */
+.g-card.ge{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"h h" "s i";column-gap:clamp(10px,1.2vw,20px);row-gap:clamp(6px,1.2vh,14px);align-items:center;text-align:left}
+.g-card.ge .g-txt{display:contents}
+.g-card.ge .g-h{grid-area:h;white-space:nowrap;text-align:center;font-size:clamp(24px,min(4vw,7.5vh),80px);line-height:1.15}
+.g-card.ge .g-s{grid-area:s;font-size:clamp(14px,min(1.8vw,3.2vh),30px);line-height:1.45}
+.g-card.ge .g-ill{grid-area:i;align-self:stretch;width:auto;height:100%;min-height:0}
 .g-badge{position:absolute;z-index:1;font-size:clamp(22px,min(2.6vw,4.6vh),44px)}
 .g-badge.pos{right:6%;top:0}
 .g-badge.bad{right:0;top:0;font-size:clamp(28px,min(3.6vw,6.2vh),62px);color:#ff9a86;-webkit-text-stroke-color:#3a0d08;text-shadow:0 .07em 0 #3a0d08}
@@ -716,7 +717,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
             <rect x="34" y="20" width="12" height="76" fill="#f3c463"/><path d="M40 20 C26 2 8 6 14 16 C18 22 30 22 40 20 C50 22 62 22 66 16 C72 6 54 2 40 20 Z" fill="#f3c463"/>
           </g>
         </svg></div>
-          <div class="g-txt"><b class="g-h"><em>1~5등</em>은<br>경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></div></li>
+          <div class="g-txt"><b class="g-h"><em>1~5등</em>은 경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></div></li>
       </ol>
       <button id="guide-go" class="g-go" type="button" aria-label="시작하기"><span class="key"><span class="kb">SPACE</span><span class="tc">터치</span></span></button>
     </div>
