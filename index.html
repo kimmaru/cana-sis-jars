@@ -275,7 +275,7 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .jres-stamp small{color:var(--bc,#ffe3a6)}.jres.over .jres-stamp{--sc:#3f5866}
 /* further from the score; the points on top, "추가 점수" under them in plain black (no outline) */
 .jres-stamp{translate:.5em -50%;align-items:center;text-align:center}
-.jres:not(.over) .jres-stamp span{margin-top:.08em;color:#111;-webkit-text-stroke:.14em #fff;paint-order:stroke fill;text-shadow:none}
+.jres:not(.over) .jres-stamp span{margin-top:.08em;color:#111;-webkit-text-stroke:.14em #fff;paint-order:stroke fill;text-shadow:none;font-size:.25em}
 .jres.stamped .jres-sheet{animation:jresIn .5s cubic-bezier(.2,1.35,.4,1) both,sheetHit .28s ease-out .62s}
 @keyframes jresIn{from{opacity:0;transform:translateY(-34px) rotate(-4deg) scale(.92)}to{opacity:1;transform:none}}
 @keyframes stampIn{0%{opacity:0;transform:scale(2.6)}55%{opacity:1;transform:scale(.9)}100%{opacity:.94;transform:scale(1)}}
@@ -499,6 +499,28 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .start .btn-start::after{animation-delay:1.9s}
 @keyframes metalSweep{0%{transform:translateX(-130%) skewX(-18deg)}22%,100%{transform:translateX(460%) skewX(-18deg)}}
 @media (prefers-reduced-motion:reduce){.bd-metal::before,.start .btn-start::after{animation:none;opacity:0}}
+/* after the game on desktops and laptops (v50): the result card and the name card at twice their size, centred under
+   the total (--rx, set by the tally) and standing near the bottom of the screen; the total sits above them */
+@media (orientation:landscape) and (min-height:561px),(orientation:portrait) and (min-width:821px){
+  .result{left:var(--rx,40vw);top:auto;bottom:max(4vh,70px);transform:translateX(-50%);width:min(920px,calc(89vw - min(480px,32vw)));max-width:none;padding:clamp(20px,3.4vh,34px) 44px clamp(18px,3vh,30px);gap:clamp(6px,1.2vh,12px);border-radius:10px}
+  .r-kicker{font-size:clamp(22px,min(2.6vw,4.4vh),40px)}
+  .r-jars{gap:10px;margin:6px 0 8px;padding:clamp(6px,1.2vh,12px) 0}
+  .rj{padding:6px 4px}.rj span{font-size:clamp(14px,2.4vh,20px)}.rj b{font-size:clamp(24px,min(3vw,5vh),44px)}.rj small{font-size:clamp(14px,2.4vh,20px)}
+  .r-water{font-size:clamp(20px,min(2.4vw,4vh),36px)}
+  .r-rank{margin:4px 0 8px;font-size:clamp(28px,min(3.8vw,6vh),56px)}
+  .result .result-actions{gap:16px;margin-top:clamp(8px,2vh,20px)}
+  .result .btn-next{font-size:clamp(22px,4.2vh,34px);padding:.55em 1.3em;border-radius:8px}
+  .result .text-btn{font-size:clamp(16px,3vh,24px);padding:.7em 1em;border-radius:8px}
+  .name-card{gap:clamp(10px,2vh,18px)}
+  .nc-rank{font-size:clamp(64px,min(9.6vw,15vh),132px)}
+  .nc-main{font-size:clamp(22px,4.2vh,34px)}
+  .name-card .name-row{width:min(660px,92%)}
+  .name-card .name{font-size:clamp(28px,5.2vh,42px);padding:.45em .4em}
+  .name-card .name::placeholder{font-size:.72em}
+  .name-card .name-note{font-size:clamp(16px,3vh,24px)}
+  .nc-timer{font-size:clamp(16px,3vh,24px)}
+}
+
 /* the how-to's start button (v49): the start screen's plaque - brushed metal over the dark brown, a metal rim, cut
    corners, SPACE in the title face, the same glint - floating at the bottom centre */
 .guide{--go-room:clamp(130px,19vh,170px)}
@@ -2593,6 +2615,8 @@ const tally = {
     // above the result card (or the name card), in the room left of the board
     if (!this.m) return;
     if (PHONE.matches) { const r = boardRoom(), b = phoneBand(r.L, r.R, this.m); this.setX((r.L + r.R) / 2); tallyApply(tallyFit(this.m, TALLY_SIZE[Math.min(this.lvl, TALLY_SIZE.length - 1)], b.top, b.bottom, r.R - r.L)); return; }
+    // the cards stand centred under the total (the CSS reads --rx)
+    const r0 = boardRoom(); for (const el of [D.result, D['name-card']]) el.style.setProperty('--rx', `${Math.round((r0.L + r0.R) / 2)}px`);
     const top = 12 + this.m.kh, c = (D.result.hidden ? D['name-card'] : D.result).getBoundingClientRect(), r = boardRoom();
     const bottom = Math.max(top + this.m.h1 * 1.2, c.top - 14);
     this.setX((r.L + r.R) / 2);
