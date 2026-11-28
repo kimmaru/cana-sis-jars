@@ -202,7 +202,13 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .jres-no{font-size:clamp(16px,1.5vw,22px);color:#f1dfb8;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 12px rgba(0,0,0,.7)}
 .jres-sub{display:none}
 .jres-stamp{position:relative;right:auto;bottom:auto;width:max-content;margin:-.45em auto 0;font-size:clamp(60px,min(7.8vw,13.5vh),120px);rotate:-8deg}
-.jres.t1 .jres-stamp{--sc:#2a5f86}.jres.t2 .jres-stamp{--sc:#a14a14}.jres.t3 .jres-stamp{--sc:#b3261e;font-size:clamp(68px,min(9vw,15.5vh),138px)}.jres.over .jres-stamp{--sc:#3f5866}
+.jres.t1 .jres-stamp{--sc:#2a5f86}.jres.t2 .jres-stamp{--sc:#a14a14}.jres.t3 .jres-stamp{--sc:#b3261e;font-size:clamp(68px,min(9vw,15.5vh),138px)}
+/* the bonus: no box behind it, just "추가 점수" over the points, light letters with a dark outline like the score;
+   the colour still tells the band (blue 90-97%, amber 98%, red-gold 100%) */
+.jres-stamp{background:none;border:0;box-shadow:none;-webkit-mask:none;mask:none;padding:0;rotate:none;gap:0;margin:.06em auto 0;color:var(--bc,#ffe3a6);paint-order:stroke fill}
+.jres-stamp span{font-size:.55em;letter-spacing:.06em;-webkit-text-stroke:.09em #2a1608;text-shadow:0 .06em 0 #2a1608}
+.jres-stamp small{font-size:1.35em;-webkit-text-stroke:.09em #2a1608;text-shadow:0 .06em 0 #2a1608}
+.jres.t1 .jres-stamp{--bc:#c6e8ff}.jres.t2 .jres-stamp{--bc:#ffd27a}.jres.t3 .jres-stamp{--bc:#ffb09a}.jres.over .jres-stamp{--bc:#d6e6ee}.jres.over .jres-stamp{--sc:#3f5866}
 .jres.stamped .jres-sheet{animation:jresIn .5s cubic-bezier(.2,1.35,.4,1) both,sheetHit .28s ease-out .62s}
 @keyframes jresIn{from{opacity:0;transform:translateY(-34px) rotate(-4deg) scale(.92)}to{opacity:1;transform:none}}
 @keyframes stampIn{0%{opacity:0;transform:scale(2.6)}55%{opacity:1;transform:scale(.9)}100%{opacity:.94;transform:scale(1)}}
@@ -2145,7 +2151,7 @@ const GOLD = [[1, 0.8, 0.4], [1, 0.9, 0.55], [1, 0.7, 0.3]], ICE = [[0.7, 0.92, 
 function showJarResult(j, main, sub, cls, sc) {
   D['jres-no'].textContent = `${['첫', '두', '세', '네', '다섯', '여섯'][j.i] || ''} 번째 항아리`;
   D['jres-main'].textContent = main;
-  const tier = cls === 'normal' && sc.tier > 0 ? sc.tier : 0, stamp = tier ? [sc.label.replace(/!+$/, ''), `+${sc.bonus}`] : cls === 'over' ? [sub, ''] : null;
+  const tier = cls === 'normal' && sc.tier > 0 ? sc.tier : 0, stamp = tier ? ['추가 점수', `+${sc.bonus}`] : cls === 'over' ? [sub, ''] : null;
   // a bonus or a spill is stamped on the slip; then the line under the number only carries the fill level
   D['jres-sub'].textContent = cls === 'over' ? '' : sub;
   D['jres-bonus'].hidden = !stamp;
