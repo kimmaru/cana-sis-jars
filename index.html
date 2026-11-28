@@ -964,25 +964,26 @@ const EVENT_GAP = 0.5, SAFE_LEVEL = 90, REACT = 0.6, EV_START = 10, GUIDE_T = 3;
 // fading with it; from jar 3 on only the outside of the jar
 const STAGES = [
   { line: true, pct: true, bar: true, cut: 'open', zoom: true, conc: 0 },
-  { line: false, pct: false, bar: true, cut: 'shut', zoom: true, conc: 1 },
+  { line: false, pct: false, bar: true, cut: 'shut', zoom: true, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: true, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 3 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 5 }
 ];
-// When events come: by time, not by how full the jar is. Once a jar passes EV_START (10%) its event clock runs while
-// water is going in. Each jar has one repeat time (EV_EVERY: seconds of pouring from the previous event); what keeps
-// the rhythm from feeling the same every time is on top of it:
+// When events come: by time, not by how full the jar is. A jar's event clock runs while water is going in, from the
+// first drop (v56; it used to wait for EV_START, 10%). Each jar has one repeat time (EV_EVERY: seconds of pouring from
+// the previous event), and its first event comes at half of it; what keeps the rhythm from feeling the same every time
+// is on top of it:
 //   - every gap is stretched or squeezed by up to EV_JITTER (±15%) at random
 //   - in the last jar only (EV_BURST_JARS), now and then (EV_BURST, 15% per gap) a burst: the next two gaps at half
 //     length and the one after at double, so the three still add up to three ordinary gaps (the same count)
 //   - never the same kind of event twice in a row (see nextEventId)
 // No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
 // jar (the first jar is practice).
-// (A jar takes about 5.9 s of steady pouring, and with the water in the air most players let go around 85%;
-// from 10% to there that is about 1-2, 2, 2-3, 3 and 4-5 events in jars 2-6, more when events take water out, fewer
-// when the slots for events at once are full.)
-const EV_EVERY = [0, 3, 2.5, 2, 1.6, 1.2];
+// (A jar takes about 5.9 s of steady pouring, and with the water in the air most players let go around 85%, about
+// 5 s of pouring; that is about 2, 3, 3-4, 5 and 10 events in jars 2-6, more when events take water out (they make
+// the pour longer), fewer for a player who lets go early or when the slots for events at once are full.)
+const EV_EVERY = [0, 2.6, 1.8, 1.5, 1.1, 0.6];
 const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2], EV_BURST_JARS = [5];   // jar index: 5 = the sixth
 // How likely each kind is to be picked next: every kind the same (v52: 'water' events, which take water out of the jar,
 // were twice as likely before).
@@ -4415,7 +4416,7 @@ function planEvents() {
   st.pool = {}; st.used = new Set(); st.evCount = { raise: 0, persist: 0 };
   for (const c of Object.keys(EV_WEIGHT)) st.pool[c] = [];
   st.evLastCat = null;
-  for (const j of st.jars) { Object.assign(j, { evClock: 0, evN: 0, evKinds: {}, evBurst: [] }); j.evNext = EV_EVERY[j.i] > 0 ? nextGap(j) : Infinity; }
+  for (const j of st.jars) { Object.assign(j, { evClock: 0, evN: 0, evKinds: {}, evBurst: [] }); j.evNext = EV_EVERY[j.i] > 0 ? nextGap(j) * 0.5 : Infinity; }
   lvBar.jar = -1;   // a new game: the water bar starts from the level, not from where the last game left it
 }
 function nextGap(j) {
@@ -4490,7 +4491,7 @@ function tryFire(e, j) {
 }
 function updatePace(j) {
   // an event that's due but can't start (every slot busy) hurries the running ones a little, more the longer it waits
-  const late = levelPct(j) >= EV_START ? j.evClock - j.evNext : 0;
+  const late = j.evClock - j.evNext;
   st.pace = PACE_BASE * clamp(1 + (late > 0 ? 0.2 + late * 0.1 : 0), 1, PACE_MAX);
 }
 function clearFading() { for (const a of st.fading) if (a.end) a.end(); st.fading = []; }
@@ -4845,10 +4846,10 @@ function playStep(dt, rdt) {
     j.shootT = (j.shootT || 0) + dt;
     // the jar's transformation starts with the first water, and the music fades out under it
     if (st.shooting && !j.tfGo) { j.tfGo = true; audio.bgmTo(0, 2); transStart(j); }
-    // events come by time: past 10% the jar's event clock runs while water goes in, the gaps in the jar's shuffled order (jittered, now and then a burst), then its shortest, all the way up
-    const lv = levelPct(j);
-    if (st.shooting && lv >= EV_START) j.evClock += dt;
-    if (lv >= EV_START && j.evClock >= j.evNext && canFire(j)) {
+    // events come by time: from the first drop the jar's event clock runs while water goes in, the gaps jittered,
+    // now and then a burst, all the way up
+    if (st.shooting) j.evClock += dt;
+    if (j.evClock >= j.evNext && canFire(j)) {
       const id = nextEventId(j);
       if (id && tryFire({ id, fired: false, at: 0 }, j)) { j.evN++; j.evClock = 0; j.evNext = nextGap(j); }
     }
