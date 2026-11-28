@@ -907,6 +907,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 window.__canaBoot = true;
 
 // ============================================================ helpers
@@ -946,7 +947,7 @@ const SPACING = 4.5;                   // metres between jars (one jar in view a
 const TONG_L = 39.4, BOTTLE_L = 0.75;  // 1통 = 1 metretes ≈ 39 L (요 2:6)
 const IDLE_LIMIT = 10;
 const JAR_CAP = 2.5;                   // every jar holds the same 2.5 measures (John 2:6: "two or three")
-const FILL_TIME = 12;                  // seconds of steady jet to fill a jar
+const FILL_TIME = 15;                  // seconds of steady jet to fill a jar (v52: 20% slower than the 12 it was)
 const AIR_TIME = 1.3;                  // seconds each drop spends in the air
 // bonus bands, highest first: points on top of the fill %, and the tier that picks the stamp's colour and the fanfare
 // (tier 3 is a perfect jar: exactly full, 100% up to the 1% of surface tension before it spills)
@@ -967,7 +968,7 @@ const STAGES = [
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: true, conc: 1 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 2 },
   { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 2 },
-  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 5 }
+  { line: false, pct: false, bar: false, cut: 'hidden', zoom: false, conc: 4 }
 ];
 // When events come: by time, not by how full the jar is. Once a jar passes EV_START (10%) its event clock runs while
 // water is going in. Each jar has one repeat time (EV_EVERY: seconds of pouring from the previous event); what keeps
@@ -978,12 +979,13 @@ const STAGES = [
 //   - never the same kind of event twice in a row (see nextEventId)
 // No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
 // jar (the first jar is practice).
-// (A jar takes 12 s of steady pouring; from 10% to the brim that is about 3, 3, 4, 4 and 7 events in jars 2-6, more
+// (A jar takes 15 s of steady pouring; from 10% to the brim that is about 3, 4, 4, 7 and 11 events in jars 2-6, more
 // when events slow the water, fewer when the slots for events at once are full.)
-const EV_EVERY = [0, 4, 3.5, 3, 2.5, 1.5];
+const EV_EVERY = [0, 4, 3.5, 3, 2.0, 1.2];
 const EV_JITTER = 0.15, EV_BURST = 0.15, EV_BURST_SHAPE = [0.5, 0.5, 2], EV_BURST_JARS = [5];   // jar index: 5 = the sixth
-// How likely each kind is to be picked next. 'water' events take water out of the jar: twice as likely as any other kind.
-const EV_WEIGHT = { water: 2, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persist: 1 };
+// How likely each kind is to be picked next: every kind the same (v52: 'water' events, which take water out of the jar,
+// were twice as likely before).
+const EV_WEIGHT = { water: 1, raise: 1, jet: 1, view: 1, cam: 1, show: 1, persist: 1 };
 const PACE_BASE = 1.0, PACE_MAX = 1.7, RAISE_PACE = 1.0; // events at natural speed; they hurry only when others are queued behind them
 const ZOOM_FROM = 60;
 const IB = 0.82, LIP = 0.05, WG = 40, WAVE_SCALE = 0.0045;
@@ -1140,13 +1142,16 @@ function buildTextures() {
     const x = Math.floor(u * 256), y = Math.floor(v * 256), weave = ((x >> 1) + (y >> 1)) & 1, a = fbm(n2, u, v, 8, 3);
     const t = 0.72 + weave * 0.08 + (a - 0.5) * 0.2; o.r = o.g = o.b = t; o.h = weave * 0.5 + a * 0.3; o.ro = 0.95;
   }, { normal: 1.5, repeat: [3, 3] });
+  // fired clay (v52): burnished terracotta with finger smoothing, grog specks and a little soot
   TEX.clay = buildTex(256, (u, v, o) => {
-    const a = fbm(n3, u, v, 8, 4), b = n1(u * 64, v * 64, 64); const t = 0.55 + (a - 0.5) * 0.18;
-    o.r = t * 1.0; o.g = t * 0.72; o.b = t * 0.54; o.h = a + b * 0.2; o.ro = 0.85;
-  }, { normal: 2 });
+    const a = fbm(n3, u, v, 6, 4), sw = fbm(n4, u * 0.3, v, 12, 3), sp = n1(u * 96, v * 96, 96) > 0.9 ? 1 : 0, so = fbm(n2, u, v, 3, 3);
+    const t = 0.6 + (a - 0.5) * 0.14 - sp * 0.08 - smooth(0.6, 0.78, so) * 0.1;
+    o.r = t * 1.02; o.g = t * 0.7; o.b = t * 0.5; o.h = a * 0.6 + sw * 0.5 - sp * 0.3; o.ro = 0.6 + (a - 0.5) * 0.3 + sp * 0.2;
+  }, { normal: 2.2, rough: true });
   TEX.bark = buildTex(256, (u, v, o) => {
     const s = fbm(n2, u * 1, v * 0.2, 16, 4); const t = 0.2 + (s - 0.5) * 0.2; o.r = t; o.g = t * 0.82; o.b = t * 0.66; o.h = s; o.ro = 1;
   }, { normal: 4, repeat: [2, 3] });
+  buildActorTextures();
   TEX.leaf = buildTex(256, (u, v, o) => {
     const a = fbm(n4, u, v, 16, 4), c = n3(u * 64, v * 64, 64); const t = 0.16 + (a - 0.5) * 0.12 + (c - 0.5) * 0.05;
     o.r = t * 0.72; o.g = t * 1.05; o.b = t * 0.55; o.h = a + c * 0.5; o.ro = 0.85;
@@ -1194,20 +1199,115 @@ function buildTextures() {
   TEX.doorway = spriteTex(256, (x, S) => { const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#050307'); g.addColorStop(0.55, '#24140a'); g.addColorStop(1, '#6a3a16'); x.fillStyle = g; x.fillRect(0, 0, S, S); });
 }
 
+// the event actors' textures (v52), at the jars' level: each one a colour map with normals and roughness from a height field
+const hexRGB = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+function buildActorTextures() {
+  const n1 = mkNoise(3), n2 = mkNoise(7), n3 = mkNoise(19), n4 = mkNoise(23), n5 = mkNoise(41), n6 = mkNoise(53);
+  // carved and painted wood for the people. The colour comes from each material; this map carries r: the paint's light and
+  // shade, g: the bare wood's grain, b: where the paint has worn through to the wood (carvedMat mixes them)
+  TEX.carve = buildTex(256, (u, v, o) => {
+    const gr = 0.5 + 0.5 * Math.sin((u * 26 + fbm(n2, u, v, 3, 3) * 5) * Math.PI * 2), facet = Math.floor(n3(u * 9, v * 5, 9) * 5) / 5;
+    const brush = fbm(n4, u, v * 0.2, 24, 2), worn = smooth(0.75, 0.775, fbm(n1, u, v, 24, 3) + facet * 0.04);
+    o.r = 0.93 + (brush - 0.5) * 0.08 + (facet - 0.5) * 0.06; o.g = 0.8 + (gr - 0.5) * 0.3; o.b = worn;
+    o.h = facet * 0.6 + gr * 0.12 * (0.4 + worn) + brush * 0.08 - worn * 0.15; o.ro = lerp(0.72, 0.9, worn);
+  }, { normal: 2.2, rough: true, repeat: [3, 3] });
+  TEX.carve.map.colorSpace = THREE.NoColorSpace;
+  // undyed linen: an over-under weave with slubbed threads and faint stains
+  TEX.linen = buildTex(256, (u, v, o) => {
+    const T = 64, over = (Math.floor(u * T) + Math.floor(v * T)) & 1, h = 0.5 + 0.5 * Math.cos(((over ? u : v) * T % 1 - 0.5) * Math.PI);
+    const slub = n5(u * 4, v * T, T), st = fbm(n2, u, v, 4, 4), t = 0.88 + (h - 0.5) * 0.1 + (slub - 0.5) * 0.06 - smooth(0.62, 0.8, st) * 0.08;
+    o.r = t * 0.97; o.g = t * 0.93; o.b = t * 0.85; o.h = h * 0.6 + slub * 0.2; o.ro = 0.9;
+  }, { normal: 2, rough: true, repeat: [3, 3] });
+  // camel hair: long streaks, sun-bleached tips, a darker undercoat
+  TEX.camel = buildTex(512, (u, v, o) => {
+    const s = fbm(n4, u, v * 0.14, 64, 3), s2 = fbm(n5, u, v * 0.2, 24, 3), a = fbm(n1, u, v, 3, 4), t = 0.78 + (s - 0.5) * 0.34 + (s2 - 0.5) * 0.16 + (a - 0.5) * 0.12;
+    o.r = t * 0.86; o.g = t * 0.66; o.b = t * 0.44; o.h = s * 0.8 + s2 * 0.3; o.ro = 0.9 + (s - 0.5) * 0.1;
+  }, { normal: 3.2, rough: true, repeat: [3, 2] });
+  // short hair, grey (tinted by the material): sheep faces, dogs, goats, feathers, wool rope
+  TEX.hair = buildTex(256, (u, v, o) => {
+    const s = fbm(n2, u, v * 0.3, 48, 3), a = fbm(n3, u, v, 4, 3), t = 0.8 + (s - 0.5) * 0.3 + (a - 0.5) * 0.12;
+    o.r = o.g = o.b = t; o.h = s; o.ro = 0.85;
+  }, { normal: 2.2, rough: true, repeat: [2, 2] });
+  // wool: tight curls (contour rings of a noise field), dirtier in the grooves
+  TEX.wool = buildTex(256, (u, v, o) => {
+    const c = fbm(n2, u, v, 8, 3), c2 = fbm(n5, u, v, 20, 2), h = 1 - Math.abs(Math.sin(c * 34 + c2 * 9)), dirt = fbm(n3, u, v, 4, 3), t = 0.74 + h * 0.26 - smooth(0.55, 0.75, dirt) * 0.08;
+    o.r = t; o.g = t * 0.96; o.b = t * 0.88; o.h = h * 0.9 + c2 * 0.2; o.ro = 1;
+  }, { normal: 3.5, rough: true, repeat: [3, 3] });
+  // kilim (slit-tapestry) saddle blanket: borders, a zig-zag band and a field of nested diamonds
+  const KC = { red: [0.56, 0.17, 0.12], ind: [0.14, 0.2, 0.36], och: [0.78, 0.55, 0.2], cre: [0.9, 0.84, 0.7], brn: [0.22, 0.14, 0.09] };
+  TEX.kilim = buildTex(512, (u, v, o) => {
+    const bu = Math.min(u, 1 - u), bv = Math.min(v, 1 - v), b = Math.min(bu * 0.75, bv); let c;
+    if (b < 0.022) c = KC.brn; else if (b < 0.04) c = KC.och; else if (b < 0.052) c = KC.cre;
+    else if (b < 0.1) { const zz = Math.abs(((bu < bv * 1.33 ? v : u) * 22) % 1 - 0.5) * 2, d = (b - 0.052) / 0.048; c = Math.abs(d - zz) < 0.22 ? KC.cre : KC.red; }
+    else if (b < 0.112) c = KC.cre;
+    else { const dx = Math.abs((u * 3) % 1 - 0.5) * 2, dy = Math.abs((v * 2.4) % 1 - 0.5) * 2, ring = Math.floor((dx * 0.6 + dy * 0.5) * 7); c = [KC.ind, KC.red, KC.cre, KC.red, KC.och, KC.red, KC.ind, KC.ind][clamp(ring, 0, 7)]; }
+    const rib = 0.5 + 0.5 * Math.cos(v * 180 * Math.PI * 2), fz = fbm(n6, u, v, 32, 2), ab = fbm(n3, u, v, 4, 3), t = 0.9 + (rib - 0.5) * 0.1 + (fz - 0.5) * 0.12 - smooth(0.6, 0.8, ab) * 0.12;
+    o.r = c[0] * t; o.g = c[1] * t; o.b = c[2] * t; o.h = rib * 0.4 + fz * 0.4; o.ro = 0.96;
+  }, { normal: 2.6, rough: true });
+  // painted jug: terracotta with a dark slip band and a wave
+  TEX.jug = buildTex(256, (u, v, o) => {
+    const a = fbm(n3, u, v, 8, 4), band = (v > 0.55 && v < 0.6) || (v > 0.63 && v < 0.65), wave = Math.abs(v - 0.7 - Math.sin(u * Math.PI * 16) * 0.02) < 0.012, d = band || wave, t = 0.78 + (a - 0.5) * 0.14;
+    o.r = d ? 0.24 : t * 0.84; o.g = d ? 0.14 : t * 0.5; o.b = d ? 0.1 : t * 0.34; o.h = a * 0.5; o.ro = d ? 0.6 : 0.75;
+  }, { normal: 1.8, rough: true });
+  // wood grain for staffs, drum rims, torches and legs
+  TEX.wood = buildTex(256, (u, v, o) => {
+    const w = fbm(n2, u, v, 4, 3), gr = 0.5 + 0.5 * Math.sin((u * 18 + w * 6) * Math.PI * 2), fine = n5(u * 128, v * 8, 128), t = 0.5 + (gr - 0.5) * 0.16 + (fine - 0.5) * 0.08;
+    o.r = t; o.g = t * 0.78; o.b = t * 0.56; o.h = gr * 0.4 + fine * 0.3; o.ro = 0.7 + (gr - 0.5) * 0.1;
+  }, { normal: 1.6, rough: true, repeat: [1, 2] });
+  // bread crust with flour patches
+  TEX.crust = buildTex(256, (u, v, o) => {
+    const a = fbm(n5, u, v, 8, 4), b = fbm(n6, u, v, 32, 2), fl = smooth(0.62, 0.7, fbm(n1, u, v, 5, 3)), t = 0.7 + (a - 0.5) * 0.3;
+    o.r = lerp(t * 0.82, 0.9, fl); o.g = lerp(t * 0.52, 0.86, fl); o.b = lerp(t * 0.24, 0.78, fl); o.h = a * 0.7 + b * 0.3; o.ro = lerp(0.7, 0.95, fl);
+  }, { normal: 2.5, rough: true });
+  // stretched skin for drums and tambourines
+  TEX.parch = buildTex(256, (u, v, o) => {
+    const a = fbm(n1, u, v, 6, 4), f = fbm(n6, u * 0.3, v, 24, 2), t = 0.86 + (a - 0.5) * 0.14 + (f - 0.5) * 0.06;
+    o.r = t; o.g = t * 0.9; o.b = t * 0.72; o.h = a * 0.5 + f * 0.3; o.ro = 0.75;
+  }, { normal: 1.2, rough: true });
+  // the prank drape: woven bands (the colours the drape always had)
+  const DR = [0xb8433a, 0xe8d3a8, 0x3a5a8a, 0xe8d3a8].map(hexRGB);
+  TEX.drape = buildTex(256, (u, v, o) => {
+    const c = DR[Math.floor(v * 8) % 4], T = 48, over = (Math.floor(u * T) + Math.floor(v * T)) & 1, rib = 0.5 + 0.5 * Math.cos(((over ? u : v) * T % 1 - 0.5) * Math.PI), fz = fbm(n6, u, v, 16, 3), t = 0.86 + (rib - 0.5) * 0.14 + (fz - 0.5) * 0.12;
+    o.r = c[0] * t; o.g = c[1] * t; o.b = c[2] * t; o.h = rib * 0.5 + fz * 0.35; o.ro = 0.95;
+  }, { normal: 2.4, rough: true });
+}
+
 // ============================================================ materials
 const MAT = {};
+// (v52) People and animals get a soft fill from the camera on top of the scene's lights. The courtyard is lit from
+// behind on purpose (lamps on the wall, the moon beyond it), which leaves a figure's face and front in its own shade.
+// Only materials made through actorMat get it, so the jar and the courtyard look as they did. FILL follows the lamps
+// (syncScene), so it dims when they go out. Carved materials also mix their paint with bare wood where it has worn.
+const FILL = { value: new THREE.Color() }, WOODC = { value: new THREE.Color(0xcaa67c) }, FILL_K = 0.36;
+function actorMat(m, carved = false) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uFill = FILL; if (carved) sh.uniforms.uWood = WOODC;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFill;' + (carved ? '\nuniform vec3 uWood;' : ''))
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse += uFill * BRDF_Lambert( material.diffuseColor ) * max( dot( normal, normalize( vViewPosition ) ), 0.0 );\n#include <aomap_fragment>');
+    if (carved) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  vec4 cv = texture2D( map, vMapUv );\n  diffuseColor.rgb = mix( diffuseColor.rgb * cv.r, uWood * cv.g, cv.b );\n#endif');
+  };
+  m.customProgramCacheKey = () => carved ? 'actor-carved' : 'actor';
+  return m;
+}
 const MAXC = new THREE.Color(1.0, 0.66, 0.18).multiplyScalar(1.7);
 const clothCache = new Map();
-function clothMat(hex) { if (!clothCache.has(hex)) clothCache.set(hex, new THREE.MeshStandardMaterial({ map: TEX.cloth.map, normalMap: TEX.cloth.normal, roughness: 0.95, color: hex })); return clothCache.get(hex); }
+function clothMat(hex) { if (!clothCache.has(hex)) clothCache.set(hex, new THREE.MeshStandardMaterial({ map: TEX.linen.map, normalMap: TEX.linen.normal, roughnessMap: TEX.linen.rough, roughness: 1, color: hex })); return clothCache.get(hex); }
 function buildMaterials() {
   MAT.wall = new THREE.MeshStandardMaterial({ map: TEX.wall.map, normalMap: TEX.wall.normal, roughnessMap: TEX.wall.rough, roughness: 1, envMapIntensity: 0.35 });
   MAT.floor = new THREE.MeshStandardMaterial({ map: TEX.floor.map, normalMap: TEX.floor.normal, roughnessMap: TEX.floor.rough, roughness: 1, envMapIntensity: 0.5 });
   MAT.leather = new THREE.MeshStandardMaterial({ map: TEX.leather.map, normalMap: TEX.leather.normal, roughnessMap: TEX.leather.rough, roughness: 1, envMapIntensity: 0.6 });
-  MAT.clay = new THREE.MeshStandardMaterial({ map: TEX.clay.map, normalMap: TEX.clay.normal, roughness: 0.8, envMapIntensity: 0.4 });
+  MAT.clay = new THREE.MeshStandardMaterial({ map: TEX.clay.map, normalMap: TEX.clay.normal, roughnessMap: TEX.clay.rough, roughness: 1, envMapIntensity: 0.4 });
+  MAT.jug = new THREE.MeshStandardMaterial({ map: TEX.jug.map, normalMap: TEX.jug.normal, roughnessMap: TEX.jug.rough, roughness: 1, envMapIntensity: 0.45 });
+  MAT.crust = new THREE.MeshStandardMaterial({ map: TEX.crust.map, normalMap: TEX.crust.normal, roughnessMap: TEX.crust.rough, roughness: 1, envMapIntensity: 0.4 });
+  MAT.parch = new THREE.MeshStandardMaterial({ map: TEX.parch.map, normalMap: TEX.parch.normal, roughnessMap: TEX.parch.rough, roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.4 });
+  MAT.kilim = actorMat(new THREE.MeshStandardMaterial({ map: TEX.kilim.map, normalMap: TEX.kilim.normal, roughnessMap: TEX.kilim.rough, roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.4 }));
+  MAT.rope = actorMat(new THREE.MeshStandardMaterial({ map: TEX.hair.map, color: 0x9a3a26, roughness: 0.9, envMapIntensity: 0.4 }));
+  MAT.wool = actorMat(new THREE.MeshStandardMaterial({ map: TEX.wool.map, normalMap: TEX.wool.normal, roughnessMap: TEX.wool.rough, roughness: 1, color: 0xf0e6d0, vertexColors: true, normalScale: new THREE.Vector2(0.9, 0.9), envMapIntensity: 0.4 }));
+  MAT.sheepFace = actorMat(new THREE.MeshStandardMaterial({ map: TEX.hair.map, normalMap: TEX.hair.normal, roughnessMap: TEX.hair.rough, roughness: 1, color: 0x8a5c3e, vertexColors: true, envMapIntensity: 0.45 }));
   MAT.bark = new THREE.MeshStandardMaterial({ map: TEX.bark.map, normalMap: TEX.bark.normal, roughness: 1, envMapIntensity: 0.2 });
   MAT.leaf = new THREE.MeshStandardMaterial({ map: TEX.leaf.map, normalMap: TEX.leaf.normal, roughness: 0.9, envMapIntensity: 0.2 });
   MAT.leaves = new THREE.MeshStandardMaterial({ map: TEX.leaves, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.25 });
-  MAT.wood = new THREE.MeshStandardMaterial({ map: TEX.bark.map, color: 0x9a7a5a, roughness: 0.85 });
+  MAT.wood = new THREE.MeshStandardMaterial({ map: TEX.wood.map, normalMap: TEX.wood.normal, roughnessMap: TEX.wood.rough, roughness: 1, color: 0xb08a66, envMapIntensity: 0.4 });
   MAT.cord = new THREE.MeshStandardMaterial({ color: 0xcbb994, roughness: 0.9 });
   MAT.skin = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.7 });
   MAT.dark = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 0.3 });
@@ -1405,89 +1505,187 @@ function makeVessel(kind) {
   else if (kind === 'ladle') { g.add(lathe([[0.001, 0], [0.05, 0.005], [0.068, 0.05], [0.064, 0.052], [0.046, 0.01], [0.001, 0.01]], 24, MAT.clay)); const h = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.01, 0.012, 0.5, 8), MAT.wood); h.rotation.z = Math.PI / 2.4; h.position.set(0.24, 0.16, 0); g.add(h); }
   else if (kind === 'jug' || kind === 'pot') {
     const pts = kind === 'jug' ? [[0.001, 0], [0.06, 0], [0.1, 0.06], [0.11, 0.14], [0.08, 0.22], [0.04, 0.27], [0.045, 0.31], [0.036, 0.31], [0.03, 0.27], [0.001, 0.25]] : [[0.001, 0], [0.07, 0], [0.12, 0.08], [0.12, 0.16], [0.09, 0.22], [0.08, 0.24], [0.06, 0.23], [0.001, 0.2]];
-    g.add(lathe(pts, 28, MAT.clay));
-    if (kind === 'jug') { const hd = new THREE.Mesh(effectGeometry(THREE.TorusGeometry, 0.05, 0.011, 8, 16, Math.PI * 1.2), MAT.clay); hd.position.set(0.085, 0.2, 0); hd.rotation.z = -0.4; g.add(hd); }
+    g.add(lathe(pts, 32, MAT.jug));
+    if (kind === 'jug') { const hd = new THREE.Mesh(effectGeometry(THREE.TorusGeometry, 0.05, 0.011, 8, 16, Math.PI * 1.2), MAT.jug); hd.position.set(0.085, 0.2, 0); hd.rotation.z = -0.4; g.add(hd); }
   } else if (kind === 'bowl') g.add(lathe([[0.001, 0], [0.035, 0], [0.065, 0.035], [0.07, 0.045], [0.064, 0.045], [0.03, 0.008], [0.001, 0.008]], 24, MAT.clay));
-  else if (kind === 'bread') { const b = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.07, 16, 10), new THREE.MeshStandardMaterial({ color: 0xc89858, roughness: 0.85 })); b.scale.set(1.3, 0.55, 1); b.castShadow = true; g.add(b); }
+  else if (kind === 'bread') { const b = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.07, 16, 10), MAT.crust); b.scale.set(1.3, 0.55, 1); b.castShadow = true; g.add(b); }
   else if (kind === 'basin') g.add(lathe([[0.001, 0], [0.1, 0], [0.2, 0.08], [0.22, 0.1], [0.2, 0.1], [0.1, 0.02], [0.001, 0.02]], 32, MAT.clay));
   return g;
 }
-// People are cut like shadow-play figures: flat, dark, faintly tinted by their clothes, with a thin warm rim
-// against the dark, so a figure without a face reads as a choice. Angels are the same cut in ivory with a gold rim.
-const silCache = new Map(), rimMats = {};
-function silMat(hex, light = false) {
-  const key = hex + (light ? 'L' : 'D'); if (silCache.has(key)) return silCache.get(key);
-  // (HSL in sRGB, the way the colour is seen; three.js would otherwise read these as linear and lift the darks)
-  const c = new THREE.Color(hex), hsl = {}, S = THREE.SRGBColorSpace; c.getHSL(hsl, S);
-  if (light) c.setHSL(hsl.h, hsl.s * 0.5, 0.82, S); else c.setHSL(hsl.h, Math.min(0.32, hsl.s * 0.55), 0.085 + hsl.l * 0.07, S);
-  const m = new THREE.MeshBasicMaterial({ color: c }); silCache.set(key, m); return m;
+// ---- shape helpers (v52)
+// shapes built once and shared (kept alive through the resource sweep)
+const geoCache = new Map();
+const cachedGeo = (key, make) => { let g = geoCache.get(key); if (!g) geoCache.set(key, g = make()); return g; };
+// smooth normals across a lathe's seam and a sphere's poles: average the normals of vertices at the same place
+function weldNormals(g) {
+  g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, m = new Map();
+  for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 1e3) + ',' + Math.round(p.getY(i) * 1e3) + ',' + Math.round(p.getZ(i) * 1e3); let a = m.get(k); if (!a) m.set(k, a = [0, 0, 0, []]); a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); a[3].push(i); }
+  for (const a of m.values()) { const l = Math.hypot(a[0], a[1], a[2]) || 1; for (const i of a[3]) n.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
+  n.needsUpdate = true; return g;
 }
-function rimMat(light) {
-  // the back faces pushed out along their normals: an outline of even width around every part
-  const k = light ? 'L' : 'D'; if (rimMats[k]) return rimMats[k];
-  const m = new THREE.MeshBasicMaterial({ color: light ? 0xc9a24e : 0xa0703f, side: THREE.BackSide });
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normal * 0.013;'); };
-  m.customProgramCacheKey = () => 'figure-rim'; return (rimMats[k] = m);
+// a lathe from a few [radius, height] points, smoothed into a spline; fold(angle, y) scales the radius (cloth folds),
+// dy(angle, y) moves points up or down (a wavy hem), zs squashes it front to back (people are not round)
+function latheG(pts, { seg = 32, n = 32, phi0 = 0, phiL = Math.PI * 2, fold = null, dy = null, zs = 1, spline = true } = {}) {
+  const prof = spline ? new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n).map(p => new THREE.Vector2(Math.max(0.001, p.x), p.y)) : pts.map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(prof, seg, phi0, phiL), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(x, z);
+    if (fold) { const k = fold(a, y); x *= k; z *= k; }
+    if (dy) y += dy(a, y);
+    p.setXYZ(i, x, y, z * zs);
+  }
+  return weldNormals(g);
+}
+function blobG(r, sx, sy, sz, seg = [16, 12]) { const g = new THREE.SphereGeometry(r, seg[0], seg[1]); g.scale(sx, sy, sz); return g; }
+// a constant or per-vertex grey/colour as the 'color' attribute (f returns a number or [r, g, b])
+function vcol(g, f) { const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { let v = typeof f === 'function' ? f(p.getX(i), p.getY(i), p.getZ(i)) : f; if (typeof v === 'number') v = [v, v, v]; c[i * 3] = v[0]; c[i * 3 + 1] = v[1]; c[i * 3 + 2] = v[2]; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+const xfM = new THREE.Matrix4(), xfQ = new THREE.Quaternion(), xfE = new THREE.Euler();
+function xf(g, pos = [0, 0, 0], rot = [0, 0, 0], sc = [1, 1, 1]) { xfQ.setFromEuler(xfE.set(rot[0], rot[1], rot[2])); g.applyMatrix4(xfM.compose(V3(...pos), xfQ, V3(...sc))); return g; }
+
+// People (v52) are carved and painted wooden figures, faceless like a nativity set: a robe with folds, a mantle open at
+// the front, a head-cloth under a cord, a carved nose and brow (the brow's shade does the eyes' work at game distance).
+// Children are bare-headed; angels are ivory with a gold sash and no mantle. The paint is a muted, lighter version of
+// the colours each event passes in (they were chosen for the old dark silhouettes). Shapes are built once per kind.
+const silCache = new Map(), rimMats = {};
+const FIG_SKIN = 0xd9b48e, FIG_DARK = 0x4a3220, FIG_SASH = 0x9c4a32;
+function paintHex(hex) { const c = new THREE.Color(hex), hsl = {}, S = THREE.SRGBColorSpace; c.getHSL(hsl, S); c.setHSL(hsl.h, Math.min(0.42, hsl.s * 0.85), 0.4 + hsl.l * 0.48, S); return c.getHex(S); }
+const lightHex = (hex, k = 0.5) => new THREE.Color(hex).lerp(new THREE.Color(0xefe6d2), k).getHex();
+function carvedMat(hex) {
+  const key = 'carve' + hex; if (silCache.has(key)) return silCache.get(key);
+  const m = actorMat(new THREE.MeshStandardMaterial({ color: hex, map: TEX.carve.map, normalMap: TEX.carve.normal, roughnessMap: TEX.carve.rough, roughness: 1, envMapIntensity: 0.5, side: THREE.DoubleSide }), true);
+  silCache.set(key, m); return m;
+}
+const foldF = (amp, ph = 0) => (a, y) => 1 + (amp * smooth(1.1, 0.05, y) + 0.012) * (0.55 * Math.sin(7 * a + 1.3 + ph) + 0.3 * Math.sin(13 * a + 0.4 + ph) + 0.15 * Math.sin(19 * a + 2.1));
+function figGeo(kind) {
+  return cachedGeo('fig:' + kind, () => {
+    const kid = kind === 'kid', angel = kind === 'angel', w = kid ? 1.08 : 1, hs = kid ? 1.2 : 1, hy = kid ? 1.585 : 1.565, G = {}, dark = [];
+    G.robe = latheG([[0.24, 0.0], [0.256, 0.03], [0.246, 0.15], [0.222, 0.45], [0.2, 0.78], [0.186, 0.98], [0.192, 1.1], [0.2, 1.2], [0.208, 1.27], [0.2, 1.33], [0.16, 1.372], [0.1, 1.4], [0.06, 1.425], [0.045, 1.47]].map(([r, y]) => [r * w, y]),
+      { seg: 48, n: 48, fold: foldF(0.075), dy: (a, y) => y < 0.04 ? 0.012 * (1 + Math.sin(5 * a + 0.7)) * (1 - y / 0.04) : 0, zs: 0.78 });
+    // sash with a knot and two hanging ends
+    const sash = new THREE.TorusGeometry(0.19 * w, 0.024, 8, 40); sash.rotateX(Math.PI / 2); sash.scale(1, 1, 0.8); sash.translate(0, 0.98, 0);
+    const knot = blobG(0.034, 1.2, 1, 0.8, [12, 8]); knot.translate(0.11 * w, 0.98, 0.12);
+    const ends = [[0.1, 0.12], [0.125, -0.1]].map(([dx, a]) => xf(new THREE.CapsuleGeometry(0.016, 0.12, 4, 8), [dx * w, 0.89, 0.13], [0, 0, a], [1.4, 1, 0.5]));
+    G.sash = mergeGeometries([sash, knot, ...ends]);
+    // head (with a carved nose and brow) and neck
+    const face = [new THREE.SphereGeometry(0.096, 28, 20).scale(0.88, 1.12, 0.98), blobG(0.017, 0.7, 1.3, 1, [10, 8]).translate(0, -0.005, 0.09), blobG(0.05, 1, 0.22, 0.4, [14, 8]).translate(0, 0.027, 0.072)];
+    for (const f of face) f.scale(hs, hs, hs).translate(0, hy, 0);
+    G.face = mergeGeometries([...face, new THREE.CylinderGeometry(0.042, 0.047, 0.12, 14).translate(0, 1.47, 0)]);
+    if (kid || angel) {
+      // bare head: carved hair over the crown and the back
+      dark.push(new THREE.SphereGeometry(0.1, 28, 10, 0, Math.PI * 2, 0, 1.25).scale(0.93 * hs, 1.16 * hs, 1.02 * hs).translate(0, hy + 0.006, -0.004),
+        new THREE.SphereGeometry(0.1, 28, 10, Math.PI / 2 + 1.2, Math.PI * 2 - 2.4, 1.24, 0.9).scale(0.93 * hs, 1.16 * hs, 1.02 * hs).translate(0, hy + 0.006, -0.004));
+    } else {
+      // mantle over the back and shoulders, open at the front
+      G.mantle = latheG([[0.302, 0.42], [0.292, 0.6], [0.27, 0.85], [0.247, 1.08], [0.236, 1.2], [0.228, 1.29], [0.2, 1.345], [0.14, 1.4], [0.09, 1.44], [0.07, 1.47]],
+        { seg: 40, n: 40, phi0: 0.95, phiL: Math.PI * 2 - 1.9, fold: foldF(0.1, 1.1), dy: (a, y) => y < 0.45 ? 0.03 * Math.sin(a * 3 + 0.5) * (1 - (y - 0.42) / 0.03) : 0, zs: 0.8 });
+      // head-cloth: the crown and forehead down to the cord, the sides and back below it, and a drape to the shoulders
+      G.cloth = mergeGeometries([new THREE.SphereGeometry(0.113, 32, 8, 0, Math.PI * 2, 0, 1.2).translate(0, hy + 0.008, -0.004),
+        new THREE.SphereGeometry(0.113, 32, 10, Math.PI / 2 + 0.72, Math.PI * 2 - 1.44, 1.19, 0.76).translate(0, hy + 0.008, -0.004),
+        latheG([[0.238, 1.3], [0.2, 1.355], [0.15, 1.405], [0.12, 1.46], [0.112, 1.52], [0.111, 1.565]], { seg: 32, n: 20, phi0: 0.9, phiL: Math.PI * 2 - 1.8, fold: (a, y) => 1 + 0.03 * Math.sin(a * 9) * smooth(1.5, 1.3, y), zs: 0.86 })]);
+      dark.push(new THREE.TorusGeometry(0.107, 0.011, 6, 40).rotateX(Math.PI / 2 + 0.16).translate(0, hy + 0.047, 0));
+    }
+    for (const sd of [-1, 1]) dark.push(blobG(0.045, 1, 0.5, 1.9, [12, 8]).translate(sd * 0.075, 0.022, 0.15));
+    G.dark = mergeGeometries(dark);
+    // a sleeve along the arm's +z (the rig turns it at the shoulder) and the hand at its end
+    G.arm = new THREE.CapsuleGeometry(0.05, 0.42, 4, 12).rotateX(Math.PI / 2).translate(0, 0, 0.25);
+    G.hand = blobG(0.038, 1, 1.15, 0.85, [12, 10]);
+    return G;
+  });
 }
 function makeFigure({ h = 1.7, robe = 0x3d3128, scarf = 0x6c5b44, kid = false, angel = false } = {}) {
-  const s = h / 1.7, g = new THREE.Group(), rm = silMat(robe, angel), sm = silMat(scarf, angel), km = angel ? silMat(0xf6e6c8, true) : silMat(robe), outlined = [];
-  const body = lathe([[0.001, 0], [0.27, 0], [0.26, 0.08], [0.22, 0.5], [0.19, 0.95], [0.22, 1.24], [0.19, 1.37], [0.09, 1.45], [0.001, 1.46]].map(([r, y]) => [r * s * (kid ? 1.08 : 1), y * s]), 28, rm); g.add(body); outlined.push(body);
-  const head = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.105 * s * (kid ? 1.18 : 1), 20, 14), km); head.position.y = 1.57 * s; g.add(head); outlined.push(head);
-  if (!angel) {
-    const hood = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.125 * s * (kid ? 1.12 : 1), 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), sm); hood.position.y = 1.59 * s; hood.rotation.x = -0.25; g.add(hood);
-    const drape = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.13 * s, 0.21 * s, 0.3 * s, 16, 1, true), sm); drape.position.set(0, 1.44 * s, -0.02); g.add(drape);
-  }
+  const s = h / 1.7, g = new THREE.Group(), body = new THREE.Group(); body.scale.setScalar(s); g.add(body);
+  const G = figGeo(angel ? 'angel' : kid ? 'kid' : 'adult'), rm = carvedMat(angel ? 0xf1e9d8 : paintHex(robe)), km = carvedMat(FIG_SKIN);
+  const add = (geo, m, parent = body) => { const o = new THREE.Mesh(geo, m); o.castShadow = !angel; o.receiveShadow = true; parent.add(o); return o; };
+  add(G.robe, rm); add(G.face, km);
+  add(G.sash, carvedMat(angel ? 0xd2a94e : kid ? paintHex(scarf) : FIG_SASH));
+  add(G.dark, carvedMat(angel ? 0xa8834a : FIG_DARK));
+  if (G.mantle) { const sc = paintHex(scarf); add(G.mantle, carvedMat(sc)); add(G.cloth, carvedMat(lightHex(sc))); }
   const arms = [];
   for (const sd of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(sd * 0.2 * s, 1.32 * s, 0); g.add(sh);
-    const arm = new THREE.Mesh(effectGeometry(THREE.CapsuleGeometry, 0.046 * s, 0.48 * s, 4, 10), rm); arm.rotation.x = Math.PI / 2; arm.position.z = 0.27 * s; sh.add(arm); outlined.push(arm);
-    const hand = new THREE.Group(); hand.position.z = 0.56 * s; sh.add(hand);
-    const hm = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.042 * s, 12, 8), km); hand.add(hm); outlined.push(hm);
+    const sh = new THREE.Group(); sh.position.set(sd * 0.175, 1.31, 0); body.add(sh); add(G.arm, rm, sh);
+    const hand = new THREE.Group(); hand.position.z = 0.52; sh.add(hand); add(G.hand, km, hand);
     sh.rotation.x = angel ? 0.95 : 1.35; if (angel) sh.rotation.y = -sd * 0.35; arms.push({ sh, hand });
   }
-  g.traverse(o => { if (o.isMesh) o.castShadow = !angel; });
-  const rim = rimMat(angel); for (const o of outlined) { const r = new THREE.Mesh(o.geometry, rim); r.castShadow = false; o.add(r); }
   g.userData = { arms, s, h };
   return g;
 }
+// Camels (v52): the same rig as before (hips and knees, a three-joint neck for camelIK, the head on the last joint),
+// smoother and textured: long sandy hair, a paler belly and darker crest (vertex colour), callused knees, padded feet,
+// a halter, and a kilim saddle blanket shaped by the torso's own formula (camelD), with a red fringe and a girth strap.
+// The shapes are built once per kind (camel, donkey) and shared; each animal gets its own material for its tint.
+function camelD(x, y, z, hump) {
+  const yu = y; x *= 0.92; y *= 0.4; z *= 0.34;
+  if (y > 0) y += hump * 0.42 * Math.exp(-(((x - 0.02) / 0.3) ** 2)) * Math.pow(y / 0.4, 1.4); else y *= 0.85;
+  z *= 1 - 0.18 * Math.max(0, -y / 0.34); x *= 1 + 0.06 * Math.max(0, -x);
+  // shoulder and haunch masses, so the outline is not a plain egg
+  y += 0.05 * Math.exp(-(((x + 0.55) / 0.18) ** 2)) * Math.max(0, yu) + 0.04 * Math.exp(-(((x - 0.6) / 0.2) ** 2)) * Math.max(0, yu);
+  return [x, y, z];
+}
+function camelGeo(hump, ears) {
+  return cachedGeo(`camel:${hump}:${ears}`, () => {
+    const G = {}, one = g => vcol(g, 1);
+    const tg = new THREE.SphereGeometry(1, 64, 40), tp = tg.attributes.position;
+    for (let i = 0; i < tp.count; i++) { const [x, y, z] = camelD(tp.getX(i), tp.getY(i), tp.getZ(i), hump); tp.setXYZ(i, x, y, z); }
+    G.torso = vcol(weldNormals(tg), (x, y) => clamp(1 + 0.12 * smooth(0, -0.3, y) - 0.14 * smooth(0.35, 0.75, y), 0.7, 1.15));
+    // the blanket: a grid over the back (unit-sphere x across the body's length, angle round it from the top), lifted off
+    // the hair, then hanging straight down past the widest point; uv: u along the camel, v from side to side
+    const surf = (xu, a, off) => { const r = Math.sqrt(Math.max(0, 1 - xu * xu)), p = [xu, r * Math.cos(a), r * Math.sin(a)], s0 = camelD(p[0], p[1], p[2], hump), s1 = camelD(p[0] * 1.05, p[1] * 1.05, p[2] * 1.05, hump);
+      return V3(s0[0], s0[1] + 1.45, s0[2]).addScaledVector(V3(s1[0] - s0[0], s1[1] - s0[1], s1[2] - s0[2]).normalize(), off); };
+    const NX = 28, NA = 32, HANG = 6, rows = NA + HANG * 2, pos = [], uv = [], idx = [], tips = [];
+    for (let i = 0; i < NX; i++) {
+      const xu = lerp(-0.44, 0.46, i / (NX - 1)), col = [];
+      for (let k = 0; k < NA; k++) col.push(surf(xu, lerp(-1.45, 1.45, k / (NA - 1)), 0.02));
+      const L0 = col[0], R0 = col[NA - 1], all = [];
+      for (let k = HANG; k >= 1; k--) all.push(V3(L0.x, L0.y - k * 0.045, L0.z - k * 0.006));
+      all.push(...col);
+      for (let k = 1; k <= HANG; k++) all.push(V3(R0.x, R0.y - k * 0.045, R0.z + k * 0.006));
+      all.forEach((p, k) => { pos.push(p.x, p.y, p.z); uv.push(i / (NX - 1), k / (rows - 1)); });
+      if (i % 2 === 0) tips.push(all[0], all[rows - 1]);
+    }
+    for (let i = 0; i < NX - 1; i++) for (let k = 0; k < rows - 1; k++) { const a = i * rows + k, b = a + rows; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx); bg.computeVertexNormals();
+    G.blanket = bg;
+    // red wool: the blanket's fringe and a girth strap under it, behind the front legs
+    const rope = tips.map(p => new THREE.CylinderGeometry(0.006, 0.01, 0.07, 5).translate(p.x, p.y - 0.035, p.z)), ring = [];
+    for (let k = 0; k < 40; k++) ring.push(surf(-0.38, k / 40 * Math.PI * 2, 0.012));
+    rope.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 64, 0.022, 6, true));
+    G.rope = mergeGeometries(rope);
+    // tail with a dark tuft
+    G.tail = mergeGeometries([one(xf(new THREE.CylinderGeometry(0.02, 0.035, 0.5, 10), [0.86, 1.4, 0], [0, 0, -0.35])), vcol(xf(blobG(1, 0.035, 0.09, 0.035, [10, 8]), [0.77, 1.13, 0], [0, 0, -0.35]), 0.35)]);
+    // legs: thigh and upper leg on the hip; callused knee, lower leg and padded foot on the knee
+    G.hip = mergeGeometries([one(blobG(1, 0.15, 0.34, 0.12, [18, 12]).translate(0, -0.1, 0)), one(latheG([[0.056, -0.64], [0.06, -0.5], [0.068, -0.3], [0.08, -0.12], [0.095, 0.02]], { seg: 14, n: 16 }))]);
+    G.knee = mergeGeometries([vcol(blobG(1, 0.068, 0.08, 0.06, [14, 10]), x => x < -0.02 ? 0.5 : 0.92), one(latheG([[0.038, -0.58], [0.036, -0.45], [0.04, -0.25], [0.048, -0.06], [0.058, 0.02]], { seg: 12, n: 16 })),
+      vcol(blobG(0.09, 1.4, 0.4, 1.15, [16, 10]).translate(-0.03, -0.585, 0), (x, y) => y < -0.6 ? 0.45 : 0.85)]);
+    // neck in three pieces (the joints bend between them)
+    G.n0 = one(new THREE.CylinderGeometry(0.12, 0.17, 0.6, 20).translate(0, 0.29, 0));
+    G.n1 = mergeGeometries([one(new THREE.SphereGeometry(0.12, 18, 12)), one(new THREE.CylinderGeometry(0.095, 0.12, 0.54, 18).translate(0, 0.26, 0))]);
+    // head: skull, muzzle, drooping lip, ears, dark eyes and a red halter round the muzzle and behind the ears
+    const head = [one(new THREE.SphereGeometry(0.1, 18, 12)), one(blobG(1, 0.12, 0.16, 0.11, [24, 16]).translate(0, 0.1, 0)), one(blobG(1, 0.085, 0.17, 0.08, [24, 16]).translate(-0.01, 0.26, 0)), one(blobG(1, 0.07, 0.06, 0.075, [16, 10]).translate(0.02, 0.38, 0))];
+    const loop = (cx, cy, rx, rz, tilt) => { const pts = []; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; pts.push(V3(cx + Math.cos(a) * rx, cy + Math.cos(a) * tilt, Math.sin(a) * rz)); } return vcol(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, 0.009, 6, true), [0.62, 0.2, 0.13]); };
+    head.push(loop(-0.01, 0.27, 0.09, 0.086, 0), loop(0, 0.12, 0.126, 0.116, 0.03));
+    for (const sd of [-1, 1]) {
+      head.push(one(xf(new THREE.ConeGeometry(0.03, 0.08 * ears, 10), [0.06, 0.05, sd * 0.08], [sd * 0.5, 0, 1.4])));
+      head.push(vcol(new THREE.SphereGeometry(0.018, 12, 8).translate(-0.03, 0.14, sd * 0.1), 0.06));
+    }
+    G.head = mergeGeometries(head);
+    return G;
+  });
+}
 function makeCamel({ scale = 1, tint = 0xffffff, hump = 1, ears = 1 } = {}) {
-  const mat = new THREE.MeshStandardMaterial({ map: TEX.fur.map, normalMap: TEX.fur.normal, roughness: 0.95, color: tint, envMapIntensity: 0.4, normalScale: new THREE.Vector2(0.35, 0.35) });
+  const G = camelGeo(hump, ears), mat = actorMat(new THREE.MeshStandardMaterial({ map: TEX.camel.map, normalMap: TEX.camel.normal, roughnessMap: TEX.camel.rough, roughness: 1, color: tint, vertexColors: true, envMapIntensity: 0.45, normalScale: new THREE.Vector2(0.8, 0.8) }));
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const bg = new THREE.SphereGeometry(1, 44, 26), bp = bg.attributes.position;
-  for (let i = 0; i < bp.count; i++) {
-    let x = bp.getX(i) * 0.92, y = bp.getY(i) * 0.4, z = bp.getZ(i) * 0.34;
-    if (y > 0) y += hump * 0.42 * Math.exp(-(((x - 0.02) / 0.3) ** 2)) * Math.pow(y / 0.4, 1.4); else y *= 0.85;
-    z *= 1 - 0.18 * Math.max(0, -y / 0.34); x *= 1 + 0.06 * Math.max(0, -x);
-    bp.setXYZ(i, x, y, z);
-  }
-  bg.computeVertexNormals();
-  const torso = new THREE.Mesh(bg, mat); torso.position.y = 1.45; body.add(torso);
+  const M = (geo, m, parent) => { const o = new THREE.Mesh(geo, m); parent.add(o); return o; };
+  M(G.torso, mat, body).position.y = 1.45;   // the body's first child is the torso (the Sheba caravan reads its top)
+  M(G.blanket, MAT.kilim, body); M(G.rope, MAT.rope, body); M(G.tail, mat, body);
   const legs = [];
   for (const [lx, lz, ph] of [[-0.55, 0.19, 0], [-0.55, -0.19, Math.PI], [0.55, 0.19, Math.PI], [0.55, -0.19, 0]]) {
-    const hip = new THREE.Group(); hip.position.set(lx, 1.24, lz * 0.9); body.add(hip);
-    const thigh = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 16, 12), mat); thigh.scale.set(0.15, 0.34, 0.12); thigh.position.y = -0.1; hip.add(thigh);
-    const up = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.075, 0.055, 0.6, 12), mat); up.position.y = -0.32; hip.add(up);
-    const knee = new THREE.Group(); knee.position.y = -0.62; hip.add(knee);
-    const kn = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 12, 8), mat); kn.scale.set(0.068, 0.08, 0.06); knee.add(kn);
-    const low = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.045, 0.038, 0.54, 10), mat); low.position.y = -0.28; knee.add(low);
-    const foot = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.09, 14, 8), mat); foot.scale.set(1.4, 0.4, 1.15); foot.position.set(-0.03, -0.585, 0); knee.add(foot);
+    const hip = new THREE.Group(); hip.position.set(lx, 1.24, lz * 0.9); body.add(hip); M(G.hip, mat, hip);
+    const knee = new THREE.Group(); knee.position.y = -0.62; hip.add(knee); M(G.knee, mat, knee);
     legs.push({ hip, knee, ph });
   }
-  const tail = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.02, 0.035, 0.5, 8), mat); tail.position.set(0.86, 1.4, 0); tail.rotation.z = -0.35; body.add(tail);
-  const n0 = new THREE.Group(); n0.position.set(-0.72, 1.62, 0); body.add(n0);
-  const s1 = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.12, 0.17, 0.6, 16), mat); s1.position.y = 0.29; n0.add(s1);
-  const n1 = new THREE.Group(); n1.position.y = 0.58; n0.add(n1);
-  n1.add(new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.12, 14, 10), mat));
-  const s2 = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.095, 0.12, 0.54, 14), mat); s2.position.y = 0.26; n1.add(s2);
-  const n2 = new THREE.Group(); n2.position.y = 0.52; n1.add(n2);
-  n2.add(new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.1, 14, 10), mat));
-  const skull = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 20, 14), mat); skull.scale.set(0.12, 0.16, 0.11); skull.position.y = 0.1; n2.add(skull);
-  const snout = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 20, 14), mat); snout.scale.set(0.085, 0.17, 0.08); snout.position.set(-0.01, 0.26, 0); n2.add(snout);
-  const lip = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 14, 10), mat); lip.scale.set(0.07, 0.06, 0.075); lip.position.set(0.02, 0.38, 0); n2.add(lip);
-  for (const sd of [-1, 1]) {
-    const ear = new THREE.Mesh(effectGeometry(THREE.ConeGeometry, 0.03, 0.08 * ears, 8), mat); ear.position.set(0.06, 0.05, sd * 0.08); ear.rotation.set(sd * 0.5, 0, 1.4); n2.add(ear);
-    const eye = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.018, 10, 8), MAT.dark); eye.position.set(-0.03, 0.14, sd * 0.1); n2.add(eye);
-  }
+  const n0 = new THREE.Group(); n0.position.set(-0.72, 1.62, 0); body.add(n0); M(G.n0, mat, n0);
+  const n1 = new THREE.Group(); n1.position.y = 0.58; n0.add(n1); M(G.n1, mat, n1);
+  const n2 = new THREE.Group(); n2.position.y = 0.52; n1.add(n2); M(G.head, mat, n2);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   root.scale.setScalar(scale);
   root.userData = { legs, joints: [n0, n1, n2], len: [0.58, 0.52, 0.4], body };
@@ -1507,12 +1705,12 @@ function camelIK(c, tx, ty) {
 }
 function makeBird(kind) {
   const g = new THREE.Group(), dove = kind === 'dove', raven = kind === 'raven', s = dove ? 1 : raven ? 1.3 : 0.72;
-  const m = new THREE.MeshStandardMaterial({ color: dove ? 0xd6d6dc : raven ? 0x141418 : 0x7a5634, roughness: raven ? 0.45 : 0.85 });
+  const m = actorMat(new THREE.MeshStandardMaterial({ color: dove ? 0xd6d6dc : raven ? 0x141418 : 0x7a5634, roughness: raven ? 0.45 : 0.85, normalMap: TEX.hair.normal, normalScale: new THREE.Vector2(0.6, 0.6) }));
   const body = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 16, 12), m); body.scale.set(0.12 * s, 0.065 * s, 0.07 * s); g.add(body);
   const head = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.042 * s, 14, 10), m); head.position.set(-0.11 * s, 0.045 * s, 0); g.add(head);
   const beak = new THREE.Mesh(effectGeometry(THREE.ConeGeometry, 0.009 * s, 0.03 * s, 6), new THREE.MeshStandardMaterial({ color: dove ? 0x8a5a5a : raven ? 0x26262c : 0x3a2a1a })); beak.rotation.z = Math.PI / 2; beak.position.set(-0.16 * s, 0.04 * s, 0); g.add(beak);
   const tailShape = new THREE.Shape(); tailShape.moveTo(0, -0.02); tailShape.lineTo(0.12, -0.045); tailShape.lineTo(0.12, 0.045); tailShape.lineTo(0, 0.02);
-  const wm = new THREE.MeshStandardMaterial({ color: dove ? 0xc4c4cc : raven ? 0x1a1a22 : 0x5e4028, side: THREE.DoubleSide, roughness: 0.9 });
+  const wm = actorMat(new THREE.MeshStandardMaterial({ color: dove ? 0xc4c4cc : raven ? 0x1a1a22 : 0x5e4028, side: THREE.DoubleSide, roughness: 0.9, normalMap: TEX.hair.normal, normalScale: new THREE.Vector2(0.5, 0.5) }));
   const tail = new THREE.Mesh(effectGeometry(THREE.ShapeGeometry, tailShape), wm); tail.rotation.x = Math.PI / 2; tail.position.set(0.09 * s, 0.01 * s, 0); tail.scale.setScalar(s); g.add(tail);
   const wingShape = new THREE.Shape(); wingShape.moveTo(-0.05, 0); wingShape.quadraticCurveTo(-0.06, 0.12, 0.0, 0.2); wingShape.lineTo(0.04, 0.17); wingShape.quadraticCurveTo(0.06, 0.08, 0.06, 0);
   const wingGeo = effectGeometry(THREE.ShapeGeometry, wingShape, 8);
@@ -2775,6 +2973,7 @@ function flushRetiredObjects(now = performance.now(), force = false) {
   for (const m of silCache.values()) keepMaterial(m); for (const m of Object.values(rimMats)) keepMaterial(m);
   for (const t of [scene.environment, scene.background, portalTex, clothTex, veilTex, featherTex]) if (t && t.isTexture) live.textures.add(t);
   if (woolGeo) live.geometries.add(woolGeo);
+  for (const v of geoCache.values()) { if (v.isBufferGeometry) live.geometries.add(v); else for (const g of Object.values(v)) if (g && g.isBufferGeometry) live.geometries.add(g); }
   for (const cache of [TEX, TT]) for (const v of Object.values(cache)) {
     if (v && v.isTexture) live.textures.add(v);
     else if (v) for (const t of Object.values(v)) if (t && t.isTexture) live.textures.add(t);
@@ -2806,7 +3005,7 @@ function fader() { let done = false; return () => (done ? true : (done = true, '
 const say = (text, pos, cls = '', o = {}) => pops.word(text, pos, Object.assign({ cls }, o));
 function fadeEnv(t, inT, holdEnd, outT) { return t < inT ? ease(t / inT) : t < holdEnd ? 1 : Math.max(0, 1 - ease((t - holdEnd) / outT)); }
 function makeDog(color = 0xc08850) {
-  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ map: TEX.fur.map, color, roughness: 0.95 }), dark = MAT.dark;
+  const g = new THREE.Group(), mat = actorMat(new THREE.MeshStandardMaterial({ map: TEX.hair.map, normalMap: TEX.hair.normal, roughnessMap: TEX.hair.rough, roughness: 1, color: new THREE.Color(color).multiplyScalar(1.12), envMapIntensity: 0.45 })), dark = MAT.dark;
   const body = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 22, 14), mat); body.scale.set(0.34, 0.15, 0.14); body.position.y = 0.44; g.add(body);
   const chest = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 16, 12), mat); chest.scale.set(0.15, 0.17, 0.15); chest.position.set(-0.24, 0.48, 0); g.add(chest);
   const head = new THREE.Group(); head.position.set(-0.36, 0.62, 0); g.add(head);
@@ -2835,7 +3034,7 @@ function holdInHand(fig, obj, k = 1) { fig.userData.arms[k].hand.add(obj); retur
 function makeDrum() {
   const g = new THREE.Group();
   const rim = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.22, 0.22, 0.07, 32, 1, true), MAT.wood); g.add(rim);
-  const head = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.215, 0.215, 0.066, 32), new THREE.MeshStandardMaterial({ color: 0xe8d7b0, roughness: 0.8, emissive: 0x000000 })); g.add(head);
+  const head = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.215, 0.215, 0.066, 32), new THREE.MeshStandardMaterial({ map: TEX.parch.map, normalMap: TEX.parch.normal, roughnessMap: TEX.parch.rough, roughness: 1, emissive: 0x000000 })); g.add(head);
   g.userData.head = head; return g;
 }
 function makeBrazier() {
@@ -2850,12 +3049,12 @@ function makeBrazier() {
 }
 let clothTex = null;
 function makeDrape(j) {
-  if (!clothTex) clothTex = spriteTex(128, (x, S) => { for (let k = 0; k < 8; k++) { x.fillStyle = ['#b8433a', '#e8d3a8', '#3a5a8a', '#e8d3a8'][k % 4]; x.fillRect(0, k * S / 8, S, S / 8); } });
+  if (!clothTex) clothTex = TEX.drape.map;
   const R = j.R, pts = [[0.001, 0.2], [0.1, 0.18], [R * 0.8, 0.09], [R + 0.05, 0.0], [R + 0.08, -0.1], [R + 0.085, -0.3], [R + 0.075, -0.36]];
   const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 48), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x); if (y < 0) p.setY(i, y + Math.sin(a * 7) * 0.03 * (-y / 0.36)); }
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: clothTex, side: THREE.DoubleSide, roughness: 0.95 })); m.castShadow = true;
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: clothTex, normalMap: TEX.drape.normal, roughnessMap: TEX.drape.rough, roughness: 1, side: THREE.DoubleSide })); m.castShadow = true;
   return m;
 }
 // wind made visible: thin bright streaks that race along the wind
@@ -3219,10 +3418,10 @@ function plopActor(j, { kind, pct }) {
   let t = 0, done = false, obj, kidF = null;
   if (kind === 'stone') {
     const geo = new THREE.IcosahedronGeometry(0.06, 2), p = geo.attributes.position, n = mkNoise(77); for (let i = 0; i < p.count; i++) { const d = 1 + (n(p.getX(i) * 40 + 9, p.getY(i) * 40 + p.getZ(i) * 30 + 9, 256) - 0.5) * 0.5; p.setXYZ(i, p.getX(i) * d, p.getY(i) * d * 0.8, p.getZ(i) * d); } geo.computeVertexNormals();
-    obj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x9a9286, roughness: 0.75, map: TEX.wall.map }));
+    obj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xa8a294, map: TEX.stone.map, normalMap: TEX.stone.normal, roughnessMap: TEX.stone.rough, roughness: 1 }));
     kidF = addFigure({ h: 1.15, kid: true, robe: 0x2f5a6a, scarf: 0xc9b78e }, j.x - 3.6, j.z + 1.3, j.x, j.z);
   } else {
-    obj = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x58a02e, roughness: 0.3 }); const b = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 16, 12), m); b.scale.set(0.055, 0.032, 0.045); obj.add(b);
+    obj = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x58a02e, roughness: 0.35, normalMap: TEX.clay.normal, normalScale: new THREE.Vector2(0.5, 0.5) }); const b = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 16, 12), m); b.scale.set(0.055, 0.032, 0.045); obj.add(b);
     for (const sd of [-1, 1]) { const e = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.014, 8, 6), MAT.dark); e.position.set(-0.035, 0.026, sd * 0.02); obj.add(e); const lg = new THREE.Mesh(effectGeometry(THREE.CapsuleGeometry, 0.01, 0.05, 2, 6), m); lg.position.set(0.03, -0.01, sd * 0.045); lg.rotation.z = 1.2; obj.add(lg); }
     obj.scale.setScalar(1.8);
   }
@@ -3378,7 +3577,7 @@ function fleeceActor(j, pct) {
   const geo = new THREE.IcosahedronGeometry(0.24, 4), p = geo.attributes.position, n = mkNoise(66);
   for (let i = 0; i < p.count; i++) { const d = 1 + (n(p.getX(i) * 22 + 5, p.getY(i) * 22 + p.getZ(i) * 18 + 5, 256) - 0.5) * 0.35; p.setXYZ(i, p.getX(i) * d * 1.2, p.getY(i) * d * 0.5, p.getZ(i) * d); }
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: TEX.fur.map, color: 0xf2ece0, roughness: 1, sheen: 1, sheenColor: new THREE.Color(1, 1, 1), sheenRoughness: 0.6, emissive: 0x2a2418 })); m.castShadow = true; scene.add(m);
+  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: TEX.wool.map, normalMap: TEX.wool.normal, color: 0xf2ece0, roughness: 1, sheen: 1, sheenColor: new THREE.Color(1, 1, 1), sheenRoughness: 0.6, emissive: 0x2a2418 })); m.castShadow = true; scene.add(m);
   let t = 0, added = 0, acc = 0, said = false; const fd = fader(), IN = 1.3, SQ = IN + 1.8;
   return {
     release() { added = pct; if (t < SQ) t = SQ; return true; },
@@ -3451,7 +3650,7 @@ const PETAL = [[1, 0.6, 0.74], [1, 0.76, 0.85], [0.95, 0.52, 0.68], [1, 0.88, 0.
 // ------------------------------------------------------------ water: drunk, slopped or carried away
 function makeGoat() {
   const g = makeDog(0xeee8dc), U = g.userData, hm = new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.5 });
-  U.mat.map = null; U.mat.normalMap = TEX.fur.normal; U.mat.needsUpdate = true;
+  U.mat.normalScale.set(1.3, 1.3);
   for (const sd of [-1, 1]) { const horn = new THREE.Mesh(effectGeometry(THREE.TorusGeometry, 0.085, 0.02, 8, 18, Math.PI * 1.2), hm); horn.position.set(0.05, 0.1, sd * 0.05); horn.rotation.set(sd * 0.3, 0, 1.0); U.head.add(horn); }
   const beard = new THREE.Mesh(effectGeometry(THREE.ConeGeometry, 0.022, 0.09, 8), U.mat); beard.position.set(-0.12, -0.12, 0); beard.rotation.z = Math.PI; U.head.add(beard);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -3575,7 +3774,7 @@ function petalsActor(j) {
 }
 function makeTrayFood() {
   const tray = new THREE.Group(); tray.add(new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.48, 0.44, 0.035, 40), MAT.brass));
-  const bread = new THREE.MeshStandardMaterial({ color: 0xc8955a, roughness: 0.8 }), grape = new THREE.MeshStandardMaterial({ color: 0x4a1f4a, roughness: 0.25 }), pom = new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: 0.5 }), fish = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, roughness: 0.3, metalness: 0.3 });
+  const bread = MAT.crust, grape = new THREE.MeshPhysicalMaterial({ color: 0x4a1f4a, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 }), pom = new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: 0.5 }), fish = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, roughness: 0.3, metalness: 0.3 });
   for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.09, 14, 10), bread); b.scale.set(1.3, 0.5, 1); b.position.set(Math.cos(k * 1.6) * 0.27, 0.05, Math.sin(k * 1.6) * 0.27); tray.add(b); }
   for (let k = 0; k < 16; k++) { const g = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.026, 10, 8), grape); g.position.set(-0.05 + rand(-0.06, 0.06), 0.04 + (k % 4) * 0.025, 0.05 + rand(-0.05, 0.05)); tray.add(g); }
   for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 0.05, 12, 10), pom); p.position.set(0.12 + k * 0.08, 0.05, -0.12); tray.add(p); }
@@ -3986,17 +4185,40 @@ function peacockActor(j) {
     end() { removeObj(pk); }
   };
 }
+// Sheep (v52): the Levant's fat-tailed Awassi. A fleece of ~110 small puffs over a core, merged into one mesh and darker
+// underneath; a long brown face with drooping ears; slim brown legs with dark hooves. Same rig as before (legs on hips,
+// the head on its own group for nodding); everything but the fleece shares one hair material, coloured per vertex.
 let woolGeo = null;
+function sheepGeo() {
+  return cachedGeo('sheep', () => {
+    const R = rng(5), n = mkNoise(31), parts = [], G = {};
+    const puff = (cx, cy, cz, r) => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = 1 + (n(x * 3 + cx * 9 + 20, y * 3 + z * 2 + cz * 9 + 20, 256) - 0.5) * 0.3; p.setXYZ(i, cx + x * r * d, cy + y * r * d, cz + z * r * d * 0.95); } return g; };
+    const core = new THREE.IcosahedronGeometry(1, 4); core.scale(0.34, 0.22, 0.21); core.translate(0, 0.57, 0); parts.push(core);
+    for (let k = 0; k < 140; k++) {
+      const u = R() * 2 - 1, th = R() * Math.PI * 2, s = Math.sqrt(1 - u * u), dx = s * Math.cos(th), dy = u, dz = s * Math.sin(th);
+      if (dy < -0.75) continue;
+      parts.push(puff(dx * 0.3, 0.57 + dy * 0.195, dz * 0.185, 0.055 + R() * 0.03));
+    }
+    // the fat tail at the rear, and wool down the neck
+    parts.push(puff(0.36, 0.48, 0, 0.11), puff(0.4, 0.38, 0, 0.085), puff(-0.3, 0.66, 0, 0.11), puff(-0.36, 0.72, 0, 0.08));
+    G.wool = vcol(weldNormals(mergeGeometries(parts)), (x, y) => clamp(0.62 + 0.38 * smooth(0.36, 0.7, y), 0.6, 1));
+    // head (its own pose tipped nose-down, so the actor's nodding adds to it)
+    const head = [vcol(blobG(1, 0.13, 0.072, 0.066, [24, 16]).translate(-0.06, 0, 0), 1), vcol(blobG(1, 0.07, 0.06, 0.055, [18, 12]).translate(-0.16, -0.012, 0), 1), vcol(blobG(1, 0.03, 0.028, 0.04, [12, 8]).translate(-0.215, -0.02, 0), 0.3)];
+    for (const sd of [-1, 1]) { head.push(vcol(xf(blobG(1, 0.035, 0.012, 0.075, [14, 8]), [0.02, -0.02, sd * 0.095], [sd * 0.9, sd * 0.3, -0.9]), 1)); head.push(vcol(new THREE.SphereGeometry(0.013, 10, 8).translate(-0.06, 0.03, sd * 0.058), 0.1)); }
+    G.head = mergeGeometries(head).rotateZ(0.55);
+    // leg in its hip's frame: from the ground (-0.42) up into the fleece, with a dark hoof
+    G.leg = mergeGeometries([vcol(latheG([[0.026, -0.4], [0.022, -0.36], [0.02, -0.24], [0.027, -0.18], [0.022, -0.12], [0.03, 0.0], [0.045, 0.08]], { seg: 12, n: 20 }), 1), vcol(new THREE.CylinderGeometry(0.024, 0.03, 0.04, 12).translate(0, -0.4, 0), 0.18)]);
+    woolGeo = G.wool;
+    return G;
+  });
+}
 function makeSheep() {
-  if (!woolGeo) { woolGeo = new THREE.IcosahedronGeometry(1, 3); const p = woolGeo.attributes.position, n = mkNoise(31); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = 1 + (n(x * 6 + 10, y * 6 + z * 5 + 10, 256) - 0.5) * 0.35; p.setXYZ(i, x * d, y * d, z * d); } woolGeo.computeVertexNormals(); }
-  const g = new THREE.Group(), wm = new THREE.MeshStandardMaterial({ normalMap: TEX.fur.normal, color: 0xf2ece0, roughness: 1 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.8 });
-  const wool = new THREE.Mesh(woolGeo, wm); wool.scale.set(0.38, 0.26, 0.24); wool.position.y = 0.55; g.add(wool);
-  const head = new THREE.Group(); head.position.set(-0.4, 0.62, 0); g.add(head);
-  const face = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 14, 10), dark); face.scale.set(0.12, 0.08, 0.07); face.position.x = -0.04; face.rotation.z = 0.5; head.add(face);
-  const tuft = new THREE.Mesh(woolGeo, wm); tuft.scale.setScalar(0.07); tuft.position.set(0.02, 0.06, 0); head.add(tuft);
-  for (const sd of [-1, 1]) { const ear = new THREE.Mesh(effectGeometry(THREE.SphereGeometry, 1, 8, 6), dark); ear.scale.set(0.05, 0.015, 0.025); ear.position.set(0.02, 0.02, sd * 0.07); ear.rotation.x = sd * 0.5; head.add(ear); }
-  const legs = []; for (const [lx, lz, ph] of [[-0.24, 0.1, 0], [-0.24, -0.1, Math.PI], [0.24, 0.1, Math.PI], [0.24, -0.1, 0]]) { const hip = new THREE.Group(); hip.position.set(lx, 0.4, lz); g.add(hip); const leg = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.025, 0.02, 0.4, 8), dark); leg.position.y = -0.2; hip.add(leg); legs.push({ hip, ph }); }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const G = sheepGeo(), g = new THREE.Group();
+  g.add(new THREE.Mesh(G.wool, MAT.wool));
+  const head = new THREE.Group(); head.position.set(-0.42, 0.72, 0); g.add(head); head.add(new THREE.Mesh(G.head, MAT.sheepFace));
+  const legs = [];
+  for (const [lx, lz, ph] of [[-0.22, 0.1, 0], [-0.22, -0.1, Math.PI], [0.22, 0.1, Math.PI], [0.22, -0.1, 0]]) { const hip = new THREE.Group(); hip.position.set(lx, 0.42, lz); g.add(hip); hip.add(new THREE.Mesh(G.leg, MAT.sheepFace)); legs.push({ hip, ph }); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.userData = { legs, head }; return g;
 }
 function sheepActor(j) {
@@ -4035,7 +4257,7 @@ function starsActor(j) {
 }
 function makeTambourine() {
   const g = new THREE.Group(); g.add(new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.12, 0.12, 0.045, 28, 1, true), MAT.wood));
-  const head = new THREE.Mesh(effectGeometry(THREE.CircleGeometry, 0.118, 28), new THREE.MeshStandardMaterial({ color: 0xe8d7b0, roughness: 0.8, side: THREE.DoubleSide })); head.rotation.x = -Math.PI / 2; head.position.y = 0.022; g.add(head);
+  const head = new THREE.Mesh(effectGeometry(THREE.CircleGeometry, 0.118, 28), MAT.parch); head.rotation.x = -Math.PI / 2; head.position.y = 0.022; g.add(head);
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, c = new THREE.Mesh(effectGeometry(THREE.CylinderGeometry, 0.022, 0.022, 0.006, 12), MAT.brass); c.position.set(Math.cos(a) * 0.125, 0, Math.sin(a) * 0.125); c.rotation.set(0, -a, Math.PI / 2); g.add(c); }
   g.rotation.x = Math.PI / 2; return g;
 }
@@ -4751,6 +4973,7 @@ function syncScene(time) {
     }
   } else nearestByX(lampPos, focusX, L.wall.length, near);
   const lm = fx.light;
+  FILL.value.setRGB(1.0, 0.7, 0.45).multiplyScalar(FILL_K * lm);
   near.forEach((p, k) => { const l = L.wall[k]; l.position.set(p.x + (fx.windX || 0) * 0.02, p.y + 0.05, p.z + 0.4); l.intensity = lightBase.wall * lm * (RM ? 1 : 0.86 + 0.14 * Math.sin(time * 9 + k * 2.1) * Math.sin(time * 5.3 + k)); });
   L.front.forEach((l, k) => { if (overview) l.position.set(k ? SPACING * 2 : 0.8, k ? 2.6 : 2.1, k ? 3.2 : 2.5); else l.position.set(focusX + (k ? 2.6 : -2.4), 2.6, 5.4); l.intensity = lightBase.front * lm * (overview && !k ? 0.7 : 1) * (RM ? 1 : 0.92 + 0.08 * Math.sin(time * 7 + k * 3)); });
   L.hemi.intensity = lightBase.hemi * lerp(0.4, 1, lm) * (1 + fx.moon * 1.2) + fx.flash * 4;
