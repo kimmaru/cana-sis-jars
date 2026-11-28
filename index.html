@@ -948,7 +948,7 @@ const TONG_L = 39.4, BOTTLE_L = 0.75;  // 1통 = 1 metretes ≈ 39 L (요 2:6)
 const IDLE_LIMIT = 10;
 const JAR_CAP = 2.5;                   // every jar holds the same 2.5 measures (John 2:6: "two or three")
 const FILL_TIME = 10 / 1.7;            // seconds of steady jet to fill a jar, about 5.9 (v54: 70% faster than v53's 10; v51 had 12)
-const AIR_TIME = 1.3;                  // seconds each drop spends in the air
+const AIR_TIME = 0.8;                  // seconds each drop spends in the air (v55: was 1.3; less water still on its way at release)
 // bonus bands, highest first: points on top of the fill %, and the tier that picks the stamp's colour and the fanfare
 // (tier 3 is a perfect jar: exactly full, 100% up to the 1% of surface tension before it spills)
 const BONUS = [
@@ -979,7 +979,7 @@ const STAGES = [
 //   - never the same kind of event twice in a row (see nextEventId)
 // No cap on how many, and no level where they stop: they keep coming until the jar is done. 0 means no events in that
 // jar (the first jar is practice).
-// (A jar takes about 5.9 s of steady pouring, and with that much water in the air most players let go around 75-80%;
+// (A jar takes about 5.9 s of steady pouring, and with the water in the air most players let go around 85%;
 // from 10% to there that is about 1-2, 2, 2-3, 3 and 4-5 events in jars 2-6, more when events take water out, fewer
 // when the slots for events at once are full.)
 const EV_EVERY = [0, 3, 2.5, 2, 1.6, 1.2];
@@ -4590,26 +4590,26 @@ function prepareBreak(j, k) {
   // neighbours (the arc bends toward the camera at its ends, so falling outward would land on the next jar), and the
   // broken mouth faces the camera
   const side = j.x < SPACING * 2.5 ? -1 : 1, dx = -side * 0.2 + rand(-0.05, 0.05), dz = 0.98, dl = Math.hypot(dx, dz);
-  const th = -(Math.PI / 2 + 0.07);                           // on its belly, the mouth resting a touch lower than the foot
   // turned now, in the dark (a standing jar looks the same from every side), so only the tip-over is animated
   j.group.rotation.y = Math.atan2(-dz, dx);
-  j.fall = { side, th, mx: dx / dl, mz: dz / dl, x0: j.x, z0: j.z, t: -1, k, landed: false, wineC: new THREE.Color(0.16, 0.006, 0.03) };
+  // (v55) the fall's geometry: it pivots on the rim of its foot (radius rf) until the belly (radius R, hb above the
+  // floor) meets the floor at phiC; then it rolls onto its side, the base centre ending mf in front of where it stood
+  const rf = prof(j, 1), hb = j.H * (1 - j.pts[2][0]), phiC = Math.atan2(hb, j.R - rf), bmC = rf * (1 - Math.cos(phiC)), contact = bmC + hb * Math.sin(phiC) + j.R * Math.cos(phiC);
+  j.fall = { side, mx: dx / dl, mz: dz / dl, x0: j.x, z0: j.z, t: -1, k, landed: false, wineC: new THREE.Color(0.16, 0.006, 0.03),
+    rf, hb, phiC, bmC, byC: rf * Math.sin(phiC), mf: contact - hb, pb: Math.atan2(rf, j.H * 0.5), stage: 'wobble', phi: 0, w: 0, lt: 0 };
   const f = j.fall, w = new THREE.Group(); w.visible = false; scene.add(w); j.wreck = w;
-  // shards: curved pieces of the jar's own wall (a wedge of a sphere as round as the jar), lying convex side up
+  // shards: curved pieces of the jar's own wall (a wedge of a sphere as round as the jar), big and small; they are
+  // thrown at the moment it lands (breakStep)
   const m = j.mesh.material.clone(); m.clippingPlanes = [new THREE.Plane(V3(0, 0, -1), 1e4)];
-  for (let n = 0; n < 8; n++) {
-    const tl = rand(0.28, 0.48), g = new THREE.SphereGeometry(j.R, 7, 3, 0, rand(1.4, 2.6), 0, tl);
+  for (let n = 0; n < 11; n++) {
+    const big = n < 6, tl = big ? rand(0.3, 0.48) : rand(0.15, 0.26), g = new THREE.SphereGeometry(j.R, 7, 3, 0, big ? rand(1.2, 2.4) : rand(0.5, 1.1), 0, tl);
     g.translate(0, -j.R * Math.cos(tl), 0);
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.9), 3));
-    const s = new THREE.Mesh(g, m); s.castShadow = s.receiveShadow = true;
-    const d = rand(0.55, 1.1), off = rand(-0.3, 0.3) * d;
-    s.userData.to = V3(f.x0 + f.mx * d - f.mz * off, 0.004, f.z0 + f.mz * d + f.mx * off);
-    s.position.set(f.x0 + f.mx * 0.42, 0.3, f.z0 + f.mz * 0.42); s.rotation.set(rand(-0.15, 0.15), rand(0, 6.28), rand(-0.15, 0.15));
-    w.add(s);
+    const s = new THREE.Mesh(g, m); s.castShadow = s.receiveShadow = true; s.userData.shard = true; w.add(s);
   }
   // the spill in front of the mouth
-  const pm = MAT.puddle.clone(), pd = new THREE.Mesh(effectGeometry(THREE.CircleGeometry, 1, 28), pm);
-  pd.rotation.set(-Math.PI / 2, 0, Math.atan2(-f.mz, f.mx)); pd.position.set(f.x0 + f.mx * 0.8, 0.005, f.z0 + f.mz * 0.8); pd.scale.set(0.001, 0.001, 1); pd.receiveShadow = true; w.add(pd); j.spill = pd;
+  const mouth = f.mf + j.H, pm = MAT.puddle.clone(), pd = new THREE.Mesh(effectGeometry(THREE.CircleGeometry, 1, 28), pm);
+  pd.rotation.set(-Math.PI / 2, 0, Math.atan2(-f.mz, f.mx)); pd.position.set(f.x0 + f.mx * (mouth + 0.2), 0.005, f.z0 + f.mz * (mouth + 0.2)); pd.scale.set(0.001, 0.001, 1); pd.receiveShadow = true; w.add(pd); j.spill = pd;
 }
 function biteJar(j) {
   // a ragged bite out of the mouth, on the side that faces up once the jar lies down (local -x, angle -90°)
@@ -4626,28 +4626,64 @@ function biteJar(j) {
   }
   geo.setIndex(keep);
 }
+// the jar's pose while it falls: tipped by phi toward the viewer, its base centre bm in front of where it stood and by up
+function fallPose(j, f, phi, bm, by) { j.tiltZ = -phi; j.group.position.set(f.x0 + f.mx * bm, by, f.z0 + f.mz * bm); }
+const shardQ = new THREE.Quaternion(), shardE = new THREE.Euler(), shardA = V3();
 function breakStep(j, rdt) {
   const f = j.fall; if (!f || f.t < 0) return;
-  f.t += rdt;
-  // tips over like a pivoting body (slow, then fast), knocks once on the floor and settles
-  const u = RM ? 1 : clamp(f.t / 0.42, 0, 1), e = u * u, bump = u >= 1 && !RM ? Math.max(0, Math.sin((f.t - 0.42) * 18)) * Math.exp(-(f.t - 0.42) * 9) * 0.05 : 0;
-  j.tiltZ = f.th * (e - bump);
-  j.group.position.set(f.x0 - f.mx * 0.38 * e, 0.27 * e, f.z0 - f.mz * 0.38 * e);
-  if (u >= 1 && !f.landed) {
-    f.landed = true; biteJar(j); j.wreck.visible = true; audio.thunk(); audio.crack();
-    for (const s of j.wreck.children) if (s.userData.to) s.userData.v = V3(0, rand(1.2, 2.2), 0);
-    if (!RM) for (let n = 0; n < 24; n++) addDrop({ x: f.x0 + f.mx * 0.45, y: 0.24, z: f.z0 + f.mz * 0.45, vx: f.mx * rand(0.6, 1.6) + rand(-0.5, 0.5), vy: rand(0.5, 1.6), vz: f.mz * rand(0.6, 1.6) + rand(-0.5, 0.5), r: rand(0.006, 0.012), k: 1, s: 2, j: -1, life: 1 });
+  const dt = Math.min(rdt, 0.05); f.t += dt;
+  if (f.stage === 'wobble') {
+    // losing its balance: a small rock back on the rear rim, then over it goes
+    const u = f.t / 0.22;
+    if (RM || u >= 1) { f.stage = RM ? 'land' : 'tip'; f.phi = 0; f.w = 1.95; }
+    else { const a = 0.05 * Math.sin(Math.PI * u); j.tiltZ = a; j.group.position.set(f.x0 - f.mx * f.rf * (1 - Math.cos(a)), f.rf * Math.sin(a), f.z0 - f.mz * f.rf * (1 - Math.cos(a))); return; }
   }
-  if (!f.landed) return;
-  // the shards skitter out to where they lie (a hop, then a slide); the spill spreads and turns to wine with the rest
-  const dt = Math.min(rdt, 0.05);
+  if (f.stage === 'tip') {
+    // a body pivoting on the rim of its foot: slow until its centre of mass passes over the rim (pb), then faster
+    // and faster (phi'' = K sin(phi - pb)), until the belly meets the floor
+    for (let q = 0; q < 6; q++) { const h = dt / 6; f.w += 16.9 * Math.sin(f.phi - f.pb) * h; f.phi += f.w * h; }
+    if (f.phi < f.phiC) { fallPose(j, f, f.phi, f.rf * (1 - Math.cos(f.phi)), f.rf * Math.sin(f.phi)); return; }
+    f.stage = 'land';
+  }
+  const mouth = f.mf + j.H * 0.92, px = f.x0 + f.mx * mouth, pz = f.z0 + f.mz * mouth, lx = -f.mz, lz = f.mx;
+  if (!f.landed) {
+    f.landed = true; f.lt = 0; biteJar(j); j.wreck.visible = true; audio.thunk(); audio.crack();
+    // the shards fly from the broken mouth, out and to the sides, tumbling
+    for (const s of j.wreck.children) {
+      const u = s.userData; if (!u.shard) continue;
+      const a = rand(-1, 1), sp = rand(0.3, 0.9);
+      u.rest = new THREE.Quaternion().setFromEuler(shardE.set(rand(-0.1, 0.1), rand(0, 6.28), rand(-0.1, 0.1))); u.bounced = false;
+      if (RM) { s.position.set(px + f.mx * rand(0.1, 0.45) + lx * a * 0.4, 0.004, pz + f.mz * rand(0.1, 0.45) + lz * a * 0.4); s.quaternion.copy(u.rest); u.state = 'rest'; continue; }
+      s.position.set(px + lx * a * 0.12, 0.3 + rand(0, 0.08), pz + lz * a * 0.12); s.quaternion.setFromEuler(shardE.set(rand(0, 6.3), rand(0, 6.3), rand(0, 6.3)));
+      u.v = V3(f.mx * sp + lx * a * rand(0.4, 0.9), rand(0.9, 1.7), f.mz * sp + lz * a * rand(0.4, 0.9)); u.w = V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(6, 14)); u.state = 'fly';
+    }
+    if (!RM) {
+      for (let n = 0; n < 24; n++) addDrop({ x: px, y: 0.24, z: pz, vx: f.mx * rand(0.6, 1.6) + rand(-0.5, 0.5), vy: rand(0.5, 1.6), vz: f.mz * rand(0.6, 1.6) + rand(-0.5, 0.5), r: rand(0.006, 0.012), k: 1, s: 2, j: -1, life: 1 });
+      // dust where the belly and the mouth hit the floor
+      for (let n = 0; n < 16; n++) { const d = n < 6 ? f.mf + f.hb : mouth; fxAdd(FX.smoke, { x: f.x0 + f.mx * d + rand(-0.2, 0.2), y: rand(0.02, 0.14), z: f.z0 + f.mz * d + rand(-0.2, 0.2), vx: f.mx * rand(0, 0.3) + rand(-0.15, 0.15), vy: rand(0.05, 0.25), vz: f.mz * rand(0, 0.3) + rand(-0.15, 0.15), size: rand(0.14, 0.26), grow: 0.3, life: 1.1, max: 1.1, a: 0.1, col: [0.5, 0.42, 0.32] }); }
+    }
+  }
+  // it rolls the rest of the way onto its side with a knock: a quick settle, a small hop and a rock that dies away
+  f.lt += dt; const lt = f.lt, so = RM ? 1 : 1 - Math.exp(-lt / 0.05);
+  const phi = lerp(f.phiC, Math.PI / 2 + 0.04, so) + (RM ? 0 : 0.05 * Math.exp(-lt * 7) * Math.sin(lt * 26)), hop = !RM && lt < 0.16 ? 0.018 * Math.sin(Math.PI * lt / 0.16) : 0;
+  fallPose(j, f, phi, lerp(f.bmC, f.mf, so), lerp(f.byC, j.R, so) + hop);
+  // shards: ballistic with a tumble, one bounce, then they slide to a stop and settle convex side up
   for (const s of j.wreck.children) {
-    const to = s.userData.to; if (!to) continue;
-    if (RM) { s.position.copy(to); continue; }
-    const k = 1 - Math.exp(-dt * 6); s.position.x += (to.x - s.position.x) * k; s.position.z += (to.z - s.position.z) * k;
-    if (s.userData.v) { s.userData.v.y -= 9.8 * dt; s.position.y = Math.max(to.y, s.position.y + s.userData.v.y * dt); s.rotation.y += dt * 5; if (s.position.y <= to.y && s.userData.v.y < 0) s.userData.v = null; }
+    const u = s.userData; if (!u.shard || u.state === 'rest' || !u.v) continue;
+    u.v.y -= 9.8 * dt; s.position.addScaledVector(u.v, dt);
+    if (u.state === 'fly') { shardQ.setFromAxisAngle(shardA.copy(u.w).normalize(), u.w.length() * dt); s.quaternion.premultiply(shardQ); }
+    if (s.position.y <= 0.004) {
+      s.position.y = 0.004;
+      if (u.v.y < -0.8 && !u.bounced) { u.bounced = true; u.v.y *= -0.28; u.v.x *= 0.6; u.v.z *= 0.6; u.w.multiplyScalar(0.4); }
+      else { u.v.y = 0; u.state = 'slide'; }
+    }
+    if (u.state === 'slide') {
+      const sp = Math.hypot(u.v.x, u.v.z), dec = Math.min(sp, 3.2 * dt); if (sp > 1e-4) { u.v.x -= u.v.x / sp * dec; u.v.z -= u.v.z / sp * dec; }
+      s.quaternion.slerp(u.rest, 1 - Math.exp(-dt * 14)); if (sp < 0.01 && s.quaternion.angleTo(u.rest) < 0.02) { s.quaternion.copy(u.rest); u.state = 'rest'; }
+    }
   }
-  const r = 0.55 * clamp((f.t - 0.42) / 1.6, 0, 1) ** 0.6; j.spill.scale.set(Math.max(0.001, r * 1.25), Math.max(0.001, r * 0.8), 1);
+  // the spill spreads and turns to wine with the rest
+  const r = 0.55 * clamp(lt / 1.6, 0, 1) ** 0.6; j.spill.scale.set(Math.max(0.001, r * 1.25), Math.max(0.001, r * 0.8), 1);
   j.spill.material.color.copy(MAT.puddle.color).lerp(f.wineC, j.wine);
 }
 function startFall(j) { j.fall.t = 0; j.broken = true; }
