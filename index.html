@@ -137,36 +137,31 @@ body{margin:0;background:var(--night);color:var(--ink);font:15px/1.5 var(--body)
 .guide.out{animation:gFadeOut .45s ease both}
 @keyframes gFade{from{opacity:0}to{opacity:1}}
 @keyframes gFadeOut{to{opacity:0}}
-.g-read{width:100%;height:100%;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-template-areas:"a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a d d d e e e e" "a a a a a d d d e e e e" "a a a a a d d d e e e e";gap:clamp(8px,1.2vw,18px)}
+.g-read{width:100%;height:100%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-template-areas:"a a a a b b b c c c" "a a a a b b b c c c" "a a a a b b b c c c" "a a a a d d d e e e" "a a a a d d d e e e" "a a a a d d d e e e";gap:clamp(8px,1.2vw,18px)}
 .guide.counting .g-read{display:none}
 .g-cards{display:contents}
 .g-card{position:relative;min-width:0;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,14px);padding:clamp(14px,2.4vh,26px) clamp(12px,1.4vw,24px) clamp(12px,2.2vh,24px);border-radius:10px;background:var(--panel-bg);border:1px solid var(--panel-line);box-shadow:var(--panel-edge);text-align:center;overflow:hidden;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) both}
 .g-card.ga{grid-area:a}.g-card.gb{grid-area:b;animation-delay:.07s}.g-card.gc{grid-area:c;animation-delay:.14s}.g-card.gd{grid-area:d;animation-delay:.21s}.g-card.ge{grid-area:e;animation-delay:.28s}
 .g-card.row{flex-direction:row;align-items:stretch;text-align:left}.g-card.row.rev{flex-direction:row-reverse}
 @keyframes gCard{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.g-no{position:absolute;left:.7em;top:.55em;z-index:1;font:400 clamp(16px,min(1.5vw,2.7vh),24px)/1 'CanaScore',var(--display);color:var(--lamp);opacity:.85}
+.g-no{grid-area:n;align-self:start;display:grid;place-items:center;box-sizing:border-box;width:1.35em;height:1.35em;margin-top:.22em;border-radius:50%;border:2px solid rgba(243,182,92,.5);font:400 calc(var(--hs) * .7)/1 'CanaScore',var(--display);color:var(--lamp)}
 /* the picture takes whatever room the text leaves */
 .g-ill{position:relative;flex:1 1 0;min-height:0;min-width:0;width:100%}
 .g-ill > svg{position:absolute;inset:0;width:100%;height:100%}
 .g-card.row .g-ill{width:auto}
 .g-ill.pour{display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,12px)}
 .g-ill.pour > svg{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto}
-.g-ill.pour .key{flex:none;font-size:clamp(17px,min(2vw,3.4vh),32px);min-width:6em}
+.g-ill.pour .key{flex:none;font-size:clamp(14px,min(1.5vw,2.7vh),26px);min-width:0;padding:.55em 1em}
 .g-ill.pour .g-drops{flex:none}
-.g-txt{flex:none;display:flex;flex-direction:column;gap:.35em}
-.g-card.row .g-txt{flex:1 1 0;min-width:0;justify-content:center}
-.g-card .g-h{font:800 clamp(17px,min(1.75vw,3.1vh),28px)/1.3 var(--display);color:var(--ink);text-shadow:0 2px 0 #120d0a}
-.g-card.ga .g-h{font-size:clamp(22px,min(2.7vw,4.7vh),44px)}
-.g-card.gb .g-h{font-size:clamp(20px,min(2.3vw,4.1vh),38px)}
+.g-txt{display:contents}
+/* every card the same (v38): a numbered heading across the top, under it the words on the left and the picture on the
+   right. One size for all headings (--hs) and one for all descriptions (--ss); everything left-aligned */
+.g-card{--hs:clamp(18px,min(2.3vw,4.4vh),42px);--ss:clamp(13px,min(1.35vw,2.45vh),24px);display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"n h h" ". s i";column-gap:clamp(10px,1vw,16px);row-gap:clamp(10px,2vh,22px);align-items:center;text-align:left;padding:clamp(14px,2.6vh,28px) clamp(14px,1.5vw,26px)}
+.g-card .g-h{grid-area:h;align-self:center;font:800 var(--hs)/1.25 var(--display);color:var(--ink);text-shadow:0 2px 0 #120d0a;word-break:keep-all;text-wrap:balance}
 .g-card .g-h em{font-style:normal;color:var(--lamp-hi)}.g-card .g-h em.bad{color:var(--danger)}
-.g-card .g-s{font:500 clamp(12px,min(1.1vw,2vh),17px)/1.45 var(--body);color:var(--ink-dim)}
-.g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(14px,min(1.4vw,2.5vh),22px)}
-/* card 5 (the prizes): the heading on one line across the card, under it the words and the picture side by side */
-.g-card.ge{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"h h" "s i";column-gap:clamp(10px,1.2vw,20px);row-gap:clamp(6px,1.2vh,14px);align-items:center;text-align:left}
-.g-card.ge .g-txt{display:contents}
-.g-card.ge .g-h{grid-area:h;white-space:nowrap;text-align:center;font-size:clamp(24px,min(4vw,7.5vh),80px);line-height:1.15}
-.g-card.ge .g-s{grid-area:s;font-size:clamp(14px,min(1.8vw,3.2vh),30px);line-height:1.45}
-.g-card.ge .g-ill{grid-area:i;align-self:stretch;width:auto;height:100%;min-height:0}
+.g-card .g-s{grid-area:s;align-self:center;font:500 var(--ss)/1.5 var(--body);color:var(--ink-dim);word-break:keep-all;text-wrap:balance}
+.g-s2{display:block;margin-top:.6em}
+.g-card .g-ill{grid-area:i;align-self:stretch;width:auto;height:100%;min-height:0}
 .g-badge{position:absolute;z-index:1;font-size:clamp(22px,min(2.6vw,4.6vh),44px)}
 .g-badge.pos{right:6%;top:0}
 .g-badge.bad{right:0;top:0;font-size:clamp(28px,min(3.6vw,6.2vh),62px);color:#ff9a86;-webkit-text-stroke-color:#3a0d08;text-shadow:0 .07em 0 #3a0d08}
@@ -392,6 +387,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .title-lg{white-space:normal;word-break:keep-all;font:800 clamp(52px,min(12.8vw,23vh),208px)/1.05 var(--display);letter-spacing:.06em;text-indent:.06em;text-shadow:0 3px 0 #120d0a}
 .start .btn-start{position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.67em;align-self:center;width:min(800px,88%);max-width:none;min-height:2.6em;margin:0 auto;padding:.55em 1em;border:1px solid #8b7050;border-radius:0;background:linear-gradient(108deg,#493423f2,#1b191ff5);box-shadow:inset 0 1px #b8996640,inset 0 -3px #100e13a6;color:#e1d0ae;font:600 clamp(24px,min(3.3vw,5.6vh),48px)/1.3 var(--display);letter-spacing:.12em;clip-path:polygon(.25em 0,calc(100% - .25em) 0,100% .25em,100% calc(100% - .25em),calc(100% - .25em) 100%,.25em 100%,0 calc(100% - .25em),0 .25em);cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .start .btn-start::before{content:none}.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(108deg,#64472cf5,#2b262bf5);border-color:#b59a6b;color:#f6e4be;transform:none}.start .btn-start:active{transform:translateY(1px)}.start .btn-start:focus-visible{outline:2px solid #e1c18a;outline-offset:-6px}
+.start-head{display:contents}.start h1{order:0}.start .btn-start{order:1}.start .credit-link{order:2}
 .start-ornament{width:.8em;height:.8em;flex-shrink:0;color:#ae9164;pointer-events:none}
 .start .name-row{display:flex;align-self:center;box-sizing:border-box;width:min(330px,78%);margin:18px auto 0}
 .start .name{box-sizing:border-box;width:100%;min-width:0;flex:1;user-select:text;-webkit-user-select:text;border:0;border-bottom:1px solid #a68a5f55;border-radius:0;padding:12px 10px;background:#0c0b1033;color:#c9bda6;text-align:center;font:500 16px/1.5 var(--body);transition:border-color .18s,background .18s}
@@ -474,6 +470,21 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .board-heading{margin-bottom:8px}.board.home-board .board-heading h2{font-size:30px}.board-caption{margin-top:3px;font-size:12px}.board.home-board .list li{min-height:40px;padding:5px 2px;gap:8px;grid-template-columns:30px minmax(0,1fr) auto}.board.home-board .rk{font-size:23px}.board.home-board .nm{font-size:17px}.board.home-board .nm small{font-size:11px;margin-top:1px}.board.home-board .sc{font-size:27px}.board.home-board .list .empty{min-height:70px;padding:10px;font-size:17px}.board.home-board .board-actions{margin-top:8px;padding-top:5px;gap:8px}.board.home-board .text-btn{min-height:32px;font-size:12px;padding:4px 0}.board.home-board .note{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.start .btn-start,.start .name{transition:none}}
+/* start screen on desktops and laptops (v38): the title on the left on two lines, "가나의" / "여섯 항아리", as large as
+   the room beside the board allows (its width) or the screen's height; the SPACE button alone at the bottom centre */
+@media (orientation:landscape) and (min-height:561px),(orientation:portrait) and (min-width:821px){
+  .start{inset:0;left:0;top:0;right:0;bottom:0;transform:none;width:auto;display:block}
+  .start::before{content:none}
+  .start-head{position:absolute;left:4vw;top:50%;width:calc(88.5vw - min(480px,32vw));transform:translateY(-62%);display:flex;flex-direction:column;align-items:center;isolation:isolate}
+  .start-head::before{content:'';position:absolute;inset:-60px -40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#100e12a6,transparent 72%)}
+  .start h1{margin:0}
+  .title{gap:.08em}
+  .title-sm{font-size:min(calc((88.5vw - min(480px,32vw)) / 18),6.4vh,68px)}
+  .title-lg{white-space:nowrap;font-size:min(calc((88.5vw - min(480px,32vw)) / 5.9),19vh,230px)}
+  .start .btn-start{position:absolute;left:0;right:0;bottom:max(5vh,28px);width:max-content;min-width:0;margin:0 auto;justify-content:center;padding:.5em 1.6em}
+  .start .btn-start .start-ornament{display:none}
+  .start .credit-link{margin-top:20px}
+}
 /* the % (jar 1, the sign smaller than the number) and the water tube under it (jars 1-2): a thick glass tube standing
    upright, no marks on it. The water's surface ripples (two wave layers drifting past each other) and bobs on a spring
    (lvBar). The column has a fixed width so the tube stays put while the number changes. */
@@ -539,23 +550,14 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 @media (hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){
   /* how-to: the five cards on one screen, no scrolling (a tap anywhere starts the count, as Space does) */
   .guide{padding:calc(max(10px,env(safe-area-inset-top,0px)) + 2px) max(10px,env(safe-area-inset-right,0px)) calc(var(--go-room) + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));--go-room:62px}
-  .g-read{height:100%;max-height:none;overflow:hidden;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr 1.1fr .9fr;grid-auto-rows:auto;grid-template-areas:"a a" "b b" "c d" "e e";gap:8px}
-  .g-card{padding:12px 12px 10px;gap:6px;border-radius:8px}
-  .g-card.ga,.g-card.row{flex-direction:row;align-items:stretch;text-align:left}
-  .g-card.row.rev{flex-direction:row-reverse}
-  .g-card.ga .g-ill,.g-card.row .g-ill{width:auto;min-height:0}
-  .g-card.ga .g-txt{flex:1.25 1 0;min-width:0;justify-content:center}
-  .g-no{font-size:14px}
-  .g-card .g-h{font-size:clamp(13px,min(4.3vw,2.6svh),19px)}
-  .g-card.ga .g-h{font-size:clamp(16px,min(5.6vw,3.3svh),24px)}
-  .g-card.gb .g-h{font-size:clamp(15px,min(5.1vw,3svh),22px)}
-  .g-card .g-s{font-size:clamp(11px,min(3.2vw,1.95svh),14px)}
-  .g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(11px,min(3.5vw,2.15svh),15px)}
-  .g-ill.pour .key{font-size:clamp(11px,3.3vw,14px);min-width:0;padding:.5em .8em;letter-spacing:.08em}
-  .g-badge{font-size:clamp(18px,6vw,26px)}.g-badge.bad{font-size:clamp(22px,7.4vw,32px)}
+  .g-read{height:100%;max-height:none;overflow:hidden;grid-template-columns:1fr;grid-template-rows:1.2fr 1fr 1fr 1fr 1fr;grid-auto-rows:auto;grid-template-areas:"a" "b" "c" "d" "e";gap:8px}
+  .g-card{--hs:clamp(14px,min(4.6vw,2.5svh),20px);--ss:clamp(11px,min(3.4vw,1.8svh),14px);grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);grid-template-areas:". . i" "n h i" ". s i" ". . i";row-gap:0;column-gap:8px;padding:10px 12px;border-radius:8px}
+  .g-card .g-s{margin-top:4px}
+  .g-no{margin-top:.1em}
+  .g-ill.pour .key{font-size:clamp(10px,3vw,13px);padding:.45em .7em;letter-spacing:.08em}
+  .g-badge{font-size:clamp(16px,5vw,22px)}.g-badge.bad{font-size:clamp(20px,6.4vw,28px)}
   .g-go{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 4px);font-size:15px}
   .g-go .key{font-size:13px}
-  .g-card.ge .g-h{font-size:clamp(17px,min(6.4vw,3.6svh),30px)}.g-card.ge .g-s{font-size:clamp(12px,min(3.8vw,2.2svh),17px)}
   /* playing: the event scroll at the very top, smaller; the transformation tag low on the right, above the prompt */
   .top{top:calc(max(8px,env(safe-area-inset-top,0px)) + 2px);width:calc(100vw - 20px);min-width:0}
   .b-kicker{font-size:11px;letter-spacing:.12em}
@@ -604,22 +606,12 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   /* how-to: the desktop's uneven grid, squeezed to the phone's height (a phone under 760px wide must not get the
      scrolling two-column list: a finger can't scroll it, a tap there starts the game) */
   .guide{padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) var(--go-room) max(10px,env(safe-area-inset-left,0px));--go-room:52px}
-  .g-read{height:100%;max-height:none;overflow:hidden;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-rows:auto;grid-template-areas:"a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a b b b b c c c" "a a a a a d d d e e e e" "a a a a a d d d e e e e" "a a a a a d d d e e e e";gap:8px}
-  .g-card{padding:10px 10px 8px;gap:4px;border-radius:8px}
-  .g-card.row{flex-direction:row;align-items:stretch;text-align:left}
-  .g-card.row.rev{flex-direction:row-reverse}
-  .g-card.row .g-ill{width:auto;min-height:0}
-  .g-no{font-size:13px}
-  .g-card .g-h{font-size:clamp(12px,4.2svh,17px)}
-  .g-card.ga .g-h{font-size:clamp(15px,5.6svh,22px)}
-  .g-card.gb .g-h{font-size:clamp(14px,5svh,20px)}
-  .g-card .g-s{font-size:clamp(10px,3.1svh,12px)}
-  .g-card.ga .g-s,.g-card.gb .g-s{font-size:clamp(11px,3.5svh,14px)}
-  .g-ill.pour .key{font-size:clamp(11px,3.8svh,15px);min-width:0;padding:.5em .9em;letter-spacing:.1em}
-  .g-badge{font-size:clamp(16px,6svh,24px)}.g-badge.bad{font-size:clamp(20px,7.5svh,30px)}
+  .g-read{height:100%;max-height:none;overflow:hidden;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-rows:auto;grid-template-areas:"a a a a b b b c c c" "a a a a b b b c c c" "a a a a b b b c c c" "a a a a d d d e e e" "a a a a d d d e e e" "a a a a d d d e e e";gap:8px}
+  .g-card{--hs:clamp(12px,5svh,20px);--ss:clamp(10px,3.2svh,13px);padding:10px;column-gap:8px;row-gap:6px;border-radius:8px}
+  .g-ill.pour .key{font-size:clamp(10px,3.4svh,14px);padding:.45em .8em;letter-spacing:.1em}
+  .g-badge{font-size:clamp(14px,5svh,22px)}.g-badge.bad{font-size:clamp(18px,6.5svh,28px)}
   .g-go{bottom:max(8px,env(safe-area-inset-bottom,0px));font-size:14px}
   .g-go .key{font-size:12px}
-  .g-card.ge .g-h{font-size:clamp(15px,6.2svh,26px)}.g-card.ge .g-s{font-size:clamp(11px,3.2svh,13px)}
   /* playing: a lower event scroll, the transformation tag under it on the right, the jar's score by the height */
   .top{top:max(6px,env(safe-area-inset-top,0px));width:min(620px,calc(100vw - 48px));min-width:0}
   .b-kicker{font-size:10px;letter-spacing:.12em}
@@ -654,9 +646,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 <div class="ui">
   <div id="frame" class="pframe" hidden><p class="plaque">〈아귀까지 채우는 중〉<small id="plaque-by">지금 이 순간, 당신의 작품</small></p></div>
   <div id="start" class="start">
-    <h1 class="title"><span class="title-sm">가나의</span><span class="title-lg">여섯 항아리</span></h1>
-    <button id="btn-start" class="btn-start menu-item" type="button"><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H16L15 7C20 10 20 17 16 21H8C4 17 4 10 9 7ZM8 3V5H16V3M7 13Q12 15 17 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span>게임 시작</span><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M13 5L20 12 13 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-    <button id="btn-credits" class="credit-link" type="button">소리 출처</button>
+    <div class="start-head"><h1 class="title"><span class="title-sm">가나의</span><span class="title-lg">여섯 항아리</span></h1><button id="btn-credits" class="credit-link" type="button">소리 출처</button></div>
+    <button id="btn-start" class="btn-start menu-item" type="button"><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H16L15 7C20 10 20 17 16 21H8C4 17 4 10 9 7ZM8 3V5H16V3M7 13Q12 15 17 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="bs-label"><span class="kb">SPACE</span><span class="tc">게임 시작</span></span><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M13 5L20 12 13 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
   </div>
   <aside id="board" class="board home-board" aria-labelledby="board-title">
     <div class="board-content">
@@ -693,17 +684,17 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
       <ol class="g-cards">
         <li class="g-card ga"><span class="g-no">1</span>
           <div class="g-ill pour" aria-hidden="true"><span class="key"><span class="kb">SPACE</span><span class="tc">꾹 누르기</span></span><span class="g-drops"><i></i><i></i><i></i></span><svg viewBox="0 -60 220 322" aria-hidden="true"><rect x="100" y="-60" width="20" height="104" rx="10" fill="#7fd3e6"/><rect x="106" y="-60" width="5" height="100" rx="2.5" fill="#c9f1fa" opacity=".8"/><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="141" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="121" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg></div>
-          <div class="g-txt"><b class="g-h"><span class="kb">스페이스바를</span><span class="tc">화면을</span> 꾹 <em>누르고 있는 동안</em><br>물이 나와요</b><span class="g-s">손을 떼면 그 항아리는 끝나요</span></div></li>
-        <li class="g-card gb row"><span class="g-no">2</span>
+          <div class="g-txt"><b class="g-h"><span class="kb">스페이스바를</span><span class="tc">화면을</span> <em>꾹 누르는 동안</em><br>물이 나와요</b><span class="g-s">손을 떼면 그 항아리는 끝나요<span class="g-s2">10초 안에 누르지 않으면 0점</span></span></div></li>
+        <li class="g-card gb"><span class="g-no">2</span>
           <div class="g-ill"><svg viewBox="-20 0 260 262" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="230" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="32" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><ellipse cx="110" cy="31" rx="44" ry="11" fill="#7fd3e6"/><ellipse cx="110" cy="29" rx="30" ry="6" fill="#c9f1fa"/><path d="M70 36 C52 58 40 86 34 120 L42 122 C50 90 62 62 80 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M150 36 C168 58 180 86 186 120 L178 122 C170 90 158 62 140 40 Z" fill="#7fd3e6" opacity=".9"/><path d="M28 150 q6 12 0 18 q-6 -6 0 -18Z M192 168 q6 12 0 18 q-6 -6 0 -18Z" fill="#7fd3e6"/><ellipse cx="110" cy="248" rx="98" ry="10" fill="#7fd3e6" opacity=".55"/></svg><b class="n3d g-badge bad" aria-hidden="true">0점</b></div>
-          <div class="g-txt"><b class="g-h">넘치면<br>그 항아리는 <em class="bad">0점</em></b><span class="g-s">100%를 넘기는 순간<br>바로 끝나요</span></div></li>
+          <div class="g-txt"><b class="g-h">넘치면<br>그 항아리는 <em class="bad">0점</em></b><span class="g-s">100%를 넘는 순간 바로 끝나요</span></div></li>
         <li class="g-card gc"><span class="g-no">3</span>
           <div class="g-ill"><svg viewBox="0 0 220 262" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="54" width="220" height="208" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="54" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></svg><b class="n3d g-badge pos" aria-hidden="true">+10</b></div>
-          <div class="g-txt"><b class="g-h">많이 채울수록<br><em>높은 점수</em></b><span class="g-s">90% 넘으면 추가 점수</span></div></li>
+          <div class="g-txt"><b class="g-h">많이 채울수록<br><em>높은 점수</em></b><span class="g-s">90%를 넘기면 추가 점수를 받아요</span></div></li>
         <li class="g-card gd"><span class="g-no">4</span>
           <div class="g-ill"><svg viewBox="0 0 660 532" aria-hidden="true"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="113" width="220" height="149" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="113" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/><g transform="translate(220 0)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="58" width="220" height="204" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="58" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(440 0)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="88" width="220" height="174" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="88" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(0 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="44" width="220" height="218" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="44" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(220 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="70" width="220" height="192" fill="#7fd3e6"/><rect clip-path="url(#g-jar-clip)" x="0" y="70" width="220" height="7" fill="#c9f1fa"/><use href="#g-jar-rim"/></g><g transform="translate(440 270)"><use href="#g-jar" fill="#28241e"/><rect clip-path="url(#g-jar-clip)" x="0" y="38" width="220" height="224" fill="#8e2440"/><rect clip-path="url(#g-jar-clip)" x="0" y="38" width="220" height="7" fill="#c95a73"/><use href="#g-jar-rim"/></g></svg></div>
-          <div class="g-txt"><b class="g-h">항아리 <em>6개</em>를 채우면 끝</b><span class="g-s">갈수록 어려워져요</span></div></li>
-        <li class="g-card ge row rev"><span class="g-no">5</span>
+          <div class="g-txt"><b class="g-h"><em>6개</em>를 채우면 끝</b><span class="g-s">뒤로 갈수록 어려워져요</span></div></li>
+        <li class="g-card ge"><span class="g-no">5</span>
           <div class="g-ill"><svg viewBox="0 0 250 200" aria-hidden="true">
           <g font-family="CanaScore, sans-serif" font-size="26" text-anchor="middle">
             <rect x="6" y="10" width="150" height="30" rx="4" fill="#d5b87d" opacity=".25"/><text x="24" y="34" fill="#d5b87d">1</text><rect x="44" y="20" width="98" height="10" rx="5" fill="#d5b87d"/>
@@ -717,7 +708,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
             <rect x="34" y="20" width="12" height="76" fill="#f3c463"/><path d="M40 20 C26 2 8 6 14 16 C18 22 30 22 40 20 C50 22 62 22 66 16 C72 6 54 2 40 20 Z" fill="#f3c463"/>
           </g>
         </svg></div>
-          <div class="g-txt"><b class="g-h"><em>1~5등</em>은 경품!</b><span class="g-s">달란트 잔치가 모두 끝나면<br>순위대로 드려요</span></div></li>
+          <div class="g-txt"><b class="g-h"><em>1~5등</em>은 경품!</b><span class="g-s">달란트 잔치가 끝나면 순위대로 드려요</span></div></li>
       </ol>
       <button id="guide-go" class="g-go" type="button" aria-label="시작하기"><span class="key"><span class="kb">SPACE</span><span class="tc">터치</span></span></button>
     </div>
