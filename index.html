@@ -391,8 +391,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .start::before{content:'';position:absolute;inset:-60px -40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#100e12a6,transparent 72%)}
 .start h1{width:100%;margin:0 0 44px;line-height:1;white-space:nowrap;background:none;-webkit-text-fill-color:initial;text-shadow:none;filter:none}
 .title{display:flex;flex-direction:column;align-items:center;gap:.1em;font-family:var(--display);color:#e8d7b0}
-.title-sm{font:600 clamp(20px,min(4.2vw,7.5vh),64px)/1 var(--display);letter-spacing:.5em;text-indent:.5em;color:#b99d6c;text-shadow:0 .04em 0 #4a3722,0 .08em 0 #24190f,0 .14em .14em rgba(0,0,0,.55)}
-.title-lg{white-space:normal;word-break:keep-all;font:800 clamp(52px,min(12.8vw,23vh),208px)/1.05 var(--display);letter-spacing:.06em;text-indent:.06em;text-shadow:0 .025em 0 #6b5132,0 .05em 0 #4a3722,0 .075em 0 #2e2216,0 .1em 0 #1a130c,0 .16em .12em rgba(0,0,0,.6),0 .3em .5em rgba(0,0,0,.45),0 0 .6em rgba(243,182,92,.12)}
+.title-sm{font:600 clamp(20px,min(4.2vw,7.5vh),64px)/1 var(--display);letter-spacing:.5em;text-indent:.5em;color:#b99d6c;text-shadow:0 .045em 0 #3f2f1d,0 .12em .12em rgba(0,0,0,.55)}
+.title-lg{white-space:normal;word-break:keep-all;font:800 clamp(52px,min(12.8vw,23vh),208px)/1.05 var(--display);letter-spacing:.06em;text-indent:.06em;text-shadow:0 .045em 0 #5b4429,0 .06em .008em #2a1e12,0 .13em .13em rgba(0,0,0,.55),0 .28em .45em rgba(0,0,0,.35),0 0 .6em rgba(243,182,92,.1)}
 .start .btn-start{position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.67em;align-self:center;width:min(800px,88%);max-width:none;min-height:2.6em;margin:0 auto;padding:.55em 1em;border:1px solid #8b7050;border-radius:0;background:linear-gradient(108deg,#493423f2,#1b191ff5);box-shadow:inset 0 1px #b8996640,inset 0 -3px #100e13a6;color:#e1d0ae;font:600 clamp(24px,min(3.3vw,5.6vh),48px)/1.3 var(--display);letter-spacing:.12em;clip-path:polygon(.25em 0,calc(100% - .25em) 0,100% .25em,100% calc(100% - .25em),calc(100% - .25em) 100%,.25em 100%,0 calc(100% - .25em),0 .25em);cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .start .btn-start::before{content:none}.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(108deg,#64472cf5,#2b262bf5);border-color:#b59a6b;color:#f6e4be;transform:none}.start .btn-start:active{transform:translateY(1px)}.start .btn-start:focus-visible{outline:2px solid #e1c18a;outline-offset:-6px}
 .start-head{display:contents}.start h1{order:0}.start .btn-start{order:1}.start .credit-link{order:2}
@@ -487,6 +487,23 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .title-sm::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,250,235,.85) 50%,transparent 58%),linear-gradient(180deg,#e6d4ad 0%,#c9b07f 28%,#b99d6c 42%,#8a7149 50%,#6e5a38 54%,#a88d5e 64%,#c8ae7e 82%,#dcc79c 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation-delay:1.05s}
 @keyframes titleGlint{0%{background-position:150% 0,0 0}22%,100%{background-position:-50% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.title-sm::after,.title-lg::after{animation:none;background-position:-50% 0,0 0}}
+/* the same metal on the leaderboard and the start button (v46), each in its own colour (--mc): bright at the top, a
+   dark band through the middle, light again below. Only where the browser can mix colours and clip a background to
+   text; elsewhere they stay as they were. Text shadows would cover a clipped background, so depth comes from a filter. */
+@supports ((-webkit-background-clip:text) or (background-clip:text)) and (color:color-mix(in srgb,red,blue)){
+  .board.home-board .board-heading h2,.board.home-board .rk,.board.home-board .sc,.start .btn-start .bs-label{--mc:#d3bc91;background-repeat:no-repeat;background-image:linear-gradient(180deg,color-mix(in srgb,var(--mc) 45%,#fff) 0%,var(--mc) 34%,color-mix(in srgb,var(--mc) 62%,#000) 50%,color-mix(in srgb,var(--mc) 78%,#000) 54%,var(--mc) 66%,color-mix(in srgb,var(--mc) 62%,#fff) 90%,var(--mc) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
+  .board.home-board .board-heading h2{--mc:#d9cbb0;filter:drop-shadow(0 2px 1px #08080d)}
+  .board.home-board .rk{--mc:#b5a58d}.board.home-board li[data-r="1"] .rk{--mc:#d5b87d}.board.home-board li[data-r="2"] .rk{--mc:#c3beb2}.board.home-board li[data-r="3"] .rk{--mc:#ad9278}
+  .board.home-board .sc{--mc:#d3bc91}
+  /* the board's title and the button's word also catch the passing glint */
+  .board.home-board .board-heading h2,.start .btn-start .bs-label{background-image:linear-gradient(100deg,transparent 42%,rgba(255,252,240,.9) 50%,transparent 58%),linear-gradient(180deg,color-mix(in srgb,var(--mc) 45%,#fff) 0%,var(--mc) 34%,color-mix(in srgb,var(--mc) 62%,#000) 50%,color-mix(in srgb,var(--mc) 78%,#000) 54%,var(--mc) 66%,color-mix(in srgb,var(--mc) 62%,#fff) 90%,var(--mc) 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation:titleGlint 6s ease-in-out 1.6s infinite}
+  .start .btn-start .bs-label{--mc:#e1d0ae;filter:drop-shadow(0 2px 0 #120d0a);animation-delay:1.9s}
+}
+/* the start button's rim: a bevelled metal edge in its own browns (the plaque inside unchanged) */
+.start .btn-start{border:2px solid transparent;background:linear-gradient(108deg,#493423f2,#1b191ff5) padding-box,linear-gradient(180deg,#efdcb2,#a88d62 36%,#5a4630 52%,#9c8358 68%,#e3cda0) border-box;box-shadow:inset 0 1px 0 rgba(255,236,200,.22),inset 0 -3px 0 #100e13a6,0 8px 22px rgba(0,0,0,.45)}
+.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(108deg,#64472cf5,#2b262bf5) padding-box,linear-gradient(180deg,#fff0cc,#c2a676 36%,#6e573a 52%,#b39a6c 68%,#f3e0b6) border-box}
+@media (prefers-reduced-motion:reduce){.board.home-board .board-heading h2,.start .btn-start .bs-label{animation:none}}
+
 
 /* ===== how-to (v40). One panel, the five steps side by side in playing order. Every picture stands on one lit ledge
    that runs across the panel, and the numbers, pictures, headings and the lines under them each share a row, so the
