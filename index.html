@@ -482,6 +482,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
    copy of the words (::after, from data-text) lies exactly over them with the metal: bright at the top, a dark
    horizon line through the middle, light again at the bottom. A narrow glint sweeps across the copy every 6 s. */
 .title-sm,.title-lg{position:relative;color:#a8936c}
+.title-sm{color:#b99d6c}.title-sm::after{content:none}
 .title-sm::after,.title-lg::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;pointer-events:none;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;animation:titleGlint 6s ease-in-out 1.2s infinite}
 .title-lg::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,252,240,.95) 50%,transparent 58%),linear-gradient(180deg,#fffaf0 0%,#f3e7cb 16%,#e8d7b0 34%,#b8a37c 47%,#8f7c5a 51%,#c9b58e 57%,#e8d7b0 72%,#faf1dc 88%,#cdb990 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0}
 .title-sm::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,250,235,.85) 50%,transparent 58%),linear-gradient(180deg,#e6d4ad 0%,#c9b07f 28%,#b99d6c 42%,#8a7149 50%,#6e5a38 54%,#a88d5e 64%,#c8ae7e 82%,#dcc79c 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation-delay:1.05s}
@@ -498,6 +499,17 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .start .btn-start::after{animation-delay:1.9s}
 @keyframes metalSweep{0%{transform:translateX(-130%) skewX(-18deg)}22%,100%{transform:translateX(460%) skewX(-18deg)}}
 @media (prefers-reduced-motion:reduce){.bd-metal::before,.start .btn-start::after{animation:none;opacity:0}}
+/* the how-to's start button (v49): the start screen's plaque - brushed metal over the dark brown, a metal rim, cut
+   corners, SPACE in the title face, the same glint - floating at the bottom centre */
+.guide{--go-room:clamp(130px,19vh,170px)}
+.g-go.go-plaque{min-height:2.6em;padding:.5em 1.6em;gap:0;justify-content:center;border:2px solid transparent;border-radius:0;clip-path:polygon(.25em 0,calc(100% - .25em) 0,100% .25em,100% calc(100% - .25em),calc(100% - .25em) 100%,.25em 100%,0 calc(100% - .25em),0 .25em);overflow:hidden;background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px) padding-box,linear-gradient(108deg,#493423f2,#1b191ff5) padding-box,linear-gradient(180deg,#efdcb2,#a88d62 36%,#5a4630 52%,#9c8358 68%,#e3cda0) border-box;box-shadow:inset 0 1px 0 rgba(255,236,200,.22),inset 0 -3px 0 #100e13a6,0 8px 22px rgba(0,0,0,.45);color:#e1d0ae;font:600 clamp(24px,min(3.3vw,5.6vh),48px)/1.3 var(--display);letter-spacing:.12em;text-indent:.12em;text-shadow:none;transition:background .18s,color .18s;animation:gCard .5s cubic-bezier(.2,1.2,.4,1) .35s both}
+.g-go.go-plaque:hover,.g-go.go-plaque:focus-visible{background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px) padding-box,linear-gradient(108deg,#64472cf5,#2b262bf5) padding-box,linear-gradient(180deg,#fff0cc,#c2a676 36%,#6e573a 52%,#b39a6c 68%,#f3e0b6) border-box;color:#f6e4be}
+.g-go.go-plaque:focus-visible{outline:2px solid #e1c18a;outline-offset:-6px}
+.g-go.go-plaque::after{content:'';position:absolute;top:-12%;bottom:-12%;left:0;width:28%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,240,212,.08) 38%,rgba(255,248,232,.17) 50%,rgba(255,240,212,.08) 62%,transparent);transform:translateX(-130%) skewX(-18deg);animation:metalSweep 6s ease-in-out 1.9s infinite}
+@media (hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:600px){.g-go.go-plaque{font-size:18px;padding:.5em 1.2em}}
+@media (hover:none) and (pointer:coarse) and (orientation:landscape) and (max-height:500px){.g-go.go-plaque{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.g-go.go-plaque::after{animation:none;opacity:0}}
+
 
 
 /* ===== how-to (v40). One panel, the five steps side by side in playing order. Every picture stands on one lit ledge
@@ -789,7 +801,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
           </g></g></svg></div>
           <b class="gd-h"><span>1~5등은 경품!</span></b><span class="gd-s">달란트 잔치가 끝나면 순위대로 드려요</span></li>
       </ol>
-      <button id="guide-go" class="g-go" type="button" aria-label="시작하기"><span class="key"><span class="kb">SPACE</span><span class="tc">터치</span></span></button>
+      <button id="guide-go" class="g-go go-plaque" type="button" aria-label="시작하기"><span class="bs-label"><span class="kb">SPACE</span><span class="tc">시작</span></span></button>
     </div>
     <b id="guide-num" class="n3d g-num" data-v="3" aria-live="assertive" hidden>3</b>
   </div>
