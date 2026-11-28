@@ -490,11 +490,11 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 /* a brushed-metal finish on the leaderboard and the start button (v47), over their own colours: a lighter band near
    the top, a darker one through the middle, fine horizontal brushing, and a soft glint sweeping across every 6 s (a
    moving strip, so only the compositor works). The board's finish follows the inside of its plaque frame. */
-.bd-metal{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);clip-path:polygon(3.7% 1.8%,95.2% 2.1%,97.3% 3.9%,97% 95%,94.8% 97.5%,4.7% 97.2%,2.7% 95.4%,2.5% 3.9%)}
+.bd-metal{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px);clip-path:polygon(3.7% 1.8%,95.2% 2.1%,97.3% 3.9%,97% 95%,94.8% 97.5%,4.7% 97.2%,2.7% 95.4%,2.5% 3.9%)}
 .board:not(.home-board) .bd-metal{display:none}
 .bd-metal::before,.start .btn-start::after{content:'';position:absolute;top:-12%;bottom:-12%;left:0;width:28%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,240,212,.08) 38%,rgba(255,248,232,.17) 50%,rgba(255,240,212,.08) 62%,transparent);transform:translateX(-130%) skewX(-18deg);animation:metalSweep 6s ease-in-out 1.6s infinite}
-.start .btn-start{overflow:hidden;border:2px solid transparent;box-shadow:inset 0 1px 0 rgba(255,236,200,.22),inset 0 -3px 0 #100e13a6,0 8px 22px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px) padding-box,linear-gradient(108deg,#493423f2,#1b191ff5) padding-box,linear-gradient(180deg,#efdcb2,#a88d62 36%,#5a4630 52%,#9c8358 68%,#e3cda0) border-box}
-.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px) padding-box,linear-gradient(108deg,#64472cf5,#2b262bf5) padding-box,linear-gradient(180deg,#fff0cc,#c2a676 36%,#6e573a 52%,#b39a6c 68%,#f3e0b6) border-box}
+.start .btn-start{overflow:hidden;border:2px solid transparent;box-shadow:inset 0 1px 0 rgba(255,236,200,.22),inset 0 -3px 0 #100e13a6,0 8px 22px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px) padding-box,linear-gradient(108deg,#493423f2,#1b191ff5) padding-box,linear-gradient(180deg,#efdcb2,#a88d62 36%,#5a4630 52%,#9c8358 68%,#e3cda0) border-box}
+.start .btn-start:hover,.start .btn-start:focus-visible{background:linear-gradient(180deg,rgba(255,236,204,.13) 0%,rgba(255,236,204,.05) 22%,rgba(0,0,0,0) 40%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.06) 56%,rgba(255,228,188,.05) 72%,rgba(255,228,188,.09) 92%,rgba(0,0,0,.12) 100%) padding-box,repeating-linear-gradient(0deg,rgba(255,255,255,.008) 0 1px,transparent 1px 4px) padding-box,linear-gradient(108deg,#64472cf5,#2b262bf5) padding-box,linear-gradient(180deg,#fff0cc,#c2a676 36%,#6e573a 52%,#b39a6c 68%,#f3e0b6) border-box}
 .start .btn-start::after{animation-delay:1.9s}
 @keyframes metalSweep{0%{transform:translateX(-130%) skewX(-18deg)}22%,100%{transform:translateX(460%) skewX(-18deg)}}
 @media (prefers-reduced-motion:reduce){.bd-metal::before,.start .btn-start::after{animation:none;opacity:0}}
@@ -925,8 +925,8 @@ const BONUS = [
 const EVENT_GAP = 0.5, SAFE_LEVEL = 90, REACT = 0.6, EV_START = 10, GUIDE_T = 3;   // the countdown after the how-to cards: seconds, one number per second
 // stage table: each jar takes one more piece of information away; conc is how many events may run at once
 // jar 1: the cut-open jar with its max line, the % on the right and the water tube under it
-// jar 2: the cut-away closes as the water rises ('shut': gone at CUT_SHUT %), the tube alone (no number) fading with
-// it; from jar 3 on only the outside of the jar
+// jar 2: the cut-away closes as the water rises ('shut': from 30% to 90%, see shutStep), the tube alone (no number)
+// fading with it; from jar 3 on only the outside of the jar
 const STAGES = [
   { line: true, pct: true, bar: true, cut: 'open', zoom: true, conc: 0 },
   { line: false, pct: false, bar: true, cut: 'shut', zoom: true, conc: 1 },
@@ -1505,19 +1505,25 @@ const BRIM_TOL = 0.01; // surface tension: up to 1% above the brim still counts 
 const brimVol = j => capVol(j) * (1 + BRIM_TOL);
 const scorePct = j => Math.min(100, levelPct(j));
 const levelPct = j => (j.vol + j.over) / capVol(j) * 100;
-// how far a 'shut' jar's cut-away has closed: 0 empty, 1 at CUT_SHUT % and over; frozen once the jar is done, so it
-// stays shut when the water turns to wine
-const CUT_SHUT = 80;
-function shutK(j) { if (!j.locked) j.shutK = Math.min(1, Math.max(0, levelPct(j) / CUT_SHUT)); return j.shutK || 0; }
-// how much of the inside a 'shut' jar still shows through its cut (1 all, 0 none): a smooth curve of the level, slow to
-// start and slow to finish, reaching 0 at 95% of CUT_SHUT (the tube fades on the same curve)
-function shutOpen(j) { const u = Math.min(1, shutK(j) / 0.95); return 1 - u * u * (3 - 2 * u); }
-// where the cut plane stands (metres in front of the jar's axis) for that: measured against the widest inside radius,
-// so the slit onto the water narrows evenly; over the last 5% it moves on past the stone wall, gone at CUT_SHUT
+// a 'shut' jar's cut-away closes between CUT_SHUT_FROM and CUT_SHUT_TO % of water. j.shutU (0..1) is how far along
+// that range it is: it follows the level while the player pours, never goes back (a scoop taken out doesn't reopen
+// it), and once the player lets go it keeps moving on its own at CUT_SHUT_AFTER a second until shut, even if it had
+// not started yet (shutStep)
+const CUT_SHUT_FROM = 30, CUT_SHUT_TO = 90, CUT_SHUT_AFTER = 0.55;
+function shutStep(j, rdt, letGo) {
+  const u = clamp((levelPct(j) - CUT_SHUT_FROM) / (CUT_SHUT_TO - CUT_SHUT_FROM), 0, 1);
+  j.shutU = Math.max(j.shutU || 0, u);
+  if (letGo && j.shutU < 1) j.shutU = Math.min(1, j.shutU + rdt * CUT_SHUT_AFTER);
+}
+// how much of the inside still shows through the cut (1 all, 0 none): ease-in, slow at first and faster towards the
+// end (u²), the inside gone at 95% of the way and the stone wall's edge covered over the last 5%; the tube fades on
+// the same curve
+function shutOpen(j) { const u = j.shutU || 0; return Math.max(0, 1 - u * u / 0.95); }
+// where the cut plane stands (metres in front of the jar's axis) for that, measured against the widest inside radius
 function shutDepth(j) {
   if (j.riMax === undefined) { let m = 0; for (let v = 0.06; v < 0.95; v += 0.01) m = Math.max(m, innerR(j, v)); j.riMax = m; }
-  const k = shutK(j), w = shutOpen(j), rOut = j.R * 1.06 + 0.01;
-  return k <= 0.95 ? j.riMax * Math.sqrt(1 - w * w) : j.riMax + (rOut - j.riMax) * (k - 0.95) / 0.05;
+  const e = (j.shutU || 0) ** 2, w = shutOpen(j), rOut = j.R * 1.06 + 0.01;
+  return e <= 0.95 ? j.riMax * Math.sqrt(1 - w * w) : j.riMax + (rOut - j.riMax) * (e - 0.95) / 0.05;
 }
 // frac is a share of the current capacity (100% = the max line); heights are physical
 function heightToLevelY(j, frac) { const b = j.H * (1 - IB), t = j.H * 0.988; return b + clamp(frac * j.capK, 0, 1.05) * (t - b); }
@@ -1602,7 +1608,7 @@ function updateWaterNormals(geometry) {
 }
 function syncWater(j, time) {
   // slice the jar open once water has started to land
-  // a 'shut' jar: the plane moves forward with the water (shutDepth), closed at CUT_SHUT %
+  // a 'shut' jar: the plane moves forward as the cut-away closes (shutDepth)
   const shut = STAGES[j.i].cut === 'shut' ? shutDepth(j) : 0;
   j.cut.constant = j.broken ? 1e4 : j.z + Math.max((j.R + 0.25) * (1 - ease(j.cutT)), shut);
   j.group.rotation.z = (j.tiltZ || 0) + (j.rockZ || 0); j.group.rotation.x = j.rockX || 0; j.water.rotation.z = -(j.tiltZ || 0);
@@ -4277,7 +4283,7 @@ function gatherJars() {
     const a = (k - 2.5) / 2.5 * 0.95;
     j.x = gx + Math.sin(a) * 1.65; j.z = 0.15 + (1 - Math.cos(a)) * 1.2;
     j.group.position.set(j.x, 0, j.z); j.group.rotation.set(0, (Math.random() - 0.5) * 0.6, 0); j.water.rotation.set(0, 0, 0); j.tiltZ = j.rockX = j.rockZ = 0;
-    j.cutOn = false; j.closing = false; j.cutT = 0; j.maxLine.visible = false; j.ring.visible = false; j.body.visible = false;
+    j.cutOn = false; j.closing = false; j.cutT = 0; j.shutU = 0; j.maxLine.visible = false; j.ring.visible = false; j.body.visible = false;
     if (j.crackOut) j.crackOut.visible = false;
   });
   P.length = 0; clearPuddles(); blockers.length = 0;
@@ -4464,6 +4470,8 @@ function update(rdt) {
     }
     if (j.closing) j.cutT = Math.max(0, j.cutT - rdt / 3);
     else if (j.cutOn && j.cutT < 1) j.cutT = Math.min(1, j.cutT + rdt / 0.7);
+    // jar 2's cut-away: with the water while pouring, on its own after the player lets go
+    if (sg.cut === 'shut' && j.cutOn) shutStep(j, rdt, j.locked || (st.mode === 'play' && j.i === st.i && (st.phase === 'landing' || st.phase === 'result')));
   }
   st.flash = Math.max(0, st.flash - rdt * 1.4);
   // physics at 120 Hz
@@ -4634,7 +4642,7 @@ function hud() {
   // only finished jars count here, otherwise this would be a hidden gauge
 
   const live = st.phase === 'ready' || st.phase === 'shoot' || st.phase === 'landing' || st.phase === 'result';
-  // jar 2: the tube fades out as the cut-away closes (gone at CUT_SHUT %)
+  // jar 2: the tube fades out as the cut-away closes (the same curve)
   const lv = j.spilled ? levelPct(j) : scorePct(j), fade = sg.cut === 'shut' ? shutOpen(j) : 1;
   const on = !fx.hideHud && live, showPct = sg.pct && on, showBar = sg.bar && on && fade > 0.01;
   if (D.level.hidden !== !(showPct || showBar)) D.level.hidden = !(showPct || showBar);
