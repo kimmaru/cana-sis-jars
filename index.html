@@ -478,13 +478,13 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .board-heading{margin-bottom:8px}.board.home-board .board-heading h2{font-size:30px}.board-caption{margin-top:3px;font-size:12px}.board.home-board .list li{min-height:40px;padding:5px 2px;gap:8px;grid-template-columns:30px minmax(0,1fr) auto}.board.home-board .rk{font-size:23px}.board.home-board .nm{font-size:17px}.board.home-board .nm small{font-size:11px;margin-top:1px}.board.home-board .sc{font-size:27px}.board.home-board .list .empty{min-height:70px;padding:10px;font-size:17px}.board.home-board .board-actions{margin-top:8px;padding-top:5px;gap:8px}.board.home-board .text-btn{min-height:32px;font-size:12px;padding:4px 0}.board.home-board .note{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.start .btn-start,.start .name{transition:none}}
-/* the title in polished gold (v44). The letters themselves keep the extruded shadow (bronze, so no edge shows); a
+/* the title in polished metal (v44; v45: in the title's own ivory and tan, not gold). The letters themselves keep the extruded shadow (bronze, so no edge shows); a
    copy of the words (::after, from data-text) lies exactly over them with the metal: bright at the top, a dark
    horizon line through the middle, light again at the bottom. A narrow glint sweeps across the copy every 6 s. */
-.title-sm,.title-lg{position:relative;color:#8a6a3a}
+.title-sm,.title-lg{position:relative;color:#a8936c}
 .title-sm::after,.title-lg::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;pointer-events:none;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;animation:titleGlint 6s ease-in-out 1.2s infinite}
-.title-lg::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,252,240,.95) 50%,transparent 58%),linear-gradient(180deg,#fffbe9 0%,#f6e2a8 18%,#d9b264 38%,#8a5e22 49%,#6a4416 52%,#b88a40 58%,#ecd08a 76%,#fff3cf 90%,#c79a4e 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0}
-.title-sm::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,250,235,.85) 50%,transparent 58%),linear-gradient(180deg,#f6e6bf 0%,#d9b77a 30%,#8f6a33 50%,#6f4f22 54%,#c49b5a 70%,#ecd29a 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation-delay:1.05s}
+.title-lg::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,252,240,.95) 50%,transparent 58%),linear-gradient(180deg,#fffaf0 0%,#f3e7cb 16%,#e8d7b0 34%,#b8a37c 47%,#8f7c5a 51%,#c9b58e 57%,#e8d7b0 72%,#faf1dc 88%,#cdb990 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0}
+.title-sm::after{background-image:linear-gradient(100deg,transparent 42%,rgba(255,250,235,.85) 50%,transparent 58%),linear-gradient(180deg,#e6d4ad 0%,#c9b07f 28%,#b99d6c 42%,#8a7149 50%,#6e5a38 54%,#a88d5e 64%,#c8ae7e 82%,#dcc79c 100%);background-size:260% 100%,100% 100%;background-position:150% 0,0 0;animation-delay:1.05s}
 @keyframes titleGlint{0%{background-position:150% 0,0 0}22%,100%{background-position:-50% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.title-sm::after,.title-lg::after{animation:none;background-position:-50% 0,0 0}}
 
