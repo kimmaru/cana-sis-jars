@@ -8,6 +8,9 @@
 //   { type: 'group', id, name, at }  a new group (ignored if the id exists; a name already in use gets " 2", " 3", ...)
 //   { type: 'score', rec: {...} }    a finished play (ignored if its id exists, so a retried save is never counted twice)
 //   { type: 'init' }                 creates the file if it doesn't exist yet (writes nothing otherwise)
+//   { type: 'probe' }  (alone)       a check of the store, on a file of its own (the board is never touched): a plain
+//                                    write, a fresh read, then a conditional write like the board's; reports each step
+//                                    and its error. At most once a minute (each write is an advanced operation)
 //
 // A write only succeeds if the file is still the version that was read (its ETag); if another device saved in
 // between, the batch is applied again to the newer file. Every write is one "advanced operation" of the Blob plan
@@ -16,7 +19,7 @@
 // Optional: with the environment variable BOARD_KEY set, POST needs the same value in the x-board-key header.
 import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
 
-const PATH = 'cana-six-jars/board.json';
+const PATH = 'cana-six-jars/board.json', PROBE = 'cana-six-jars/probe.json';
 const MAX_SCORE = 900;            // 150 per jar × 6
 const MAX_GROUPS = 60, MAX_SCORES = 20000, MAX_OPS = 200, MAX_BODY = 64 * 1024;
 const ID = /^[A-Za-z0-9_-]{3,40}$/;
@@ -81,6 +84,30 @@ function apply(data, ops) {
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// what went wrong, short (the Blob SDK's messages name the problem, never the token)
+const errText = e => `${(e && e.name) || 'Error'}: ${String((e && e.message) || e).slice(0, 240)}`;
+
+async function probe() {
+  const out = { at: now(), steps: [] };
+  const step = async (name, f) => {
+    const t = Date.now();
+    try { const v = await f(); out.steps.push({ name, ok: true, ms: Date.now() - t }); return v; }
+    catch (e) { out.steps.push({ name, ok: false, ms: Date.now() - t, error: errText(e) }); throw e; }
+  };
+  const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
+  try {
+    const prev = await step('read', () => get(PROBE, { access: 'private', useCache: false }));
+    if (prev && prev.statusCode === 200) {
+      const last = JSON.parse(await new Response(prev.stream).text());
+      if (Date.now() - Date.parse(last.at) < 60e3) return { probe: 'recent', last };
+    }
+    await step('write', () => put(PROBE, JSON.stringify(out), { ...opts, allowOverwrite: true }));
+    const r = await step('reread', () => get(PROBE, { access: 'private', useCache: false }));
+    out.probe = 'ok';
+    await step('write-if-match', () => put(PROBE, JSON.stringify(out), { ...opts, ifMatch: r.blob.etag }));
+  } catch (e) { out.probe = 'fail'; }
+  return out;
+}
 
 export default {
   async fetch(request) {
@@ -95,6 +122,7 @@ export default {
       let ops = null;
       try { const b = JSON.parse(body); ops = Array.isArray(b && b.ops) ? b.ops.slice(0, MAX_OPS) : null; } catch { /* not JSON */ }
       if (!ops) return reply({ error: 'expected { ops: [...] }' }, 400);
+      if (ops.length === 1 && ops[0] && ops[0].type === 'probe') return reply(await probe());
 
       for (let attempt = 0; attempt < 6; attempt++) {
         const { data, etag } = await load();
@@ -119,7 +147,7 @@ export default {
       return reply({ error: 'busy, try again' }, 503);
     } catch (e) {
       console.error('[board]', e);
-      return reply({ error: 'server error' }, 500);
+      return reply({ error: 'server error', detail: errText(e) }, 500);
     }
   }
 };
