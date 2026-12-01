@@ -2738,7 +2738,7 @@ const loadingUI = (() => {
 // players type their own name; a blank one becomes 손님 1, 손님 2, ... (the count is kept on this device).
 // A name already on the record gets the next free number: 김은혜, 김은혜 2, 김은혜 3, ...
 const GUEST_KEY = 'cana-six-jars-guest';
-function takenNames() { const s = new Set(); for (const r of remote.on ? rows : loadLocal().concat(rows)) if (r && r.name) s.add(String(r.name).trim()); return s; }
+function takenNames() { const s = new Set(); for (const r of loadLocal().concat(rows)) if (r && r.name) s.add(String(r.name).trim()); return s; }
 function uniqueName(name, taken = takenNames()) {
   if (!taken.has(name)) return name;
   const base = name.replace(/\s+\d+$/, '') || name;
@@ -4602,7 +4602,6 @@ function begin() {
   closeGroupForm();
   audio.init(); audio.bgmStart();
   st.name = ''; st.naming = false; st.nameDone = false;   // the name comes after the game, and only for the board
-  st.playStart = Date.now(); st.playEnd = 0;   // (v59) for the play log: seconds from the first step to the last jar
   planEvents(); transKill(); planTrans();
   Object.assign(st, { mode: 'play', i: 0, phase: 'walk', walkT: 0, walkFrom: { pos: cam.pos.clone(), look: cam.look.clone(), fov: cam.fov }, walkDur: 1.8, total: 0, evs: [], persist: [], fading: [], lastEvEnd: -9, lastFire: -9, eventsFired: 0, emitAcc: 0, holding: false, shooting: false, flash: 0, wineAll: 0, idle: 0, guided: false, gT: 0, cT: 0, cShown: 0, pace: PACE_BASE });
   D.start.hidden = true; D.board.hidden = true; D.result.hidden = true; D.finale.hidden = true; D.hud.hidden = false; D.jres.hidden = true; D.tally.hidden = true; D.guide.hidden = true; D.count.hidden = true; banner.hide();
@@ -4778,7 +4777,6 @@ function breakStep(j, rdt) {
 function startFall(j) { j.fall.t = 0; j.broken = true; }
 const GATHER_POSE = () => ({ pos: V3(SPACING * 2.5, 2.2, innerWidth < innerHeight ? 5.2 : 3.75), look: V3(SPACING * 2.5, 0.5, 0.45), fov: innerWidth < innerHeight ? 70 : 46 });
 function startFinale() {
-  st.playEnd = Date.now();
   transKill(); st.mode = 'finale'; st.finT = 0; st.gathered = false; st.insStarted = false; st.insDone = 0; st.naming = false; st.nameDone = false; st.myRec = null; st.myRank = null; st.lastId = null; boardLock = false; endAllEvents(); clearFading(); endPersist(); D.guide.hidden = true; D.count.hidden = true;
   D.hud.hidden = true; D.jres.hidden = true; banner.hide(); skinState.visible = false;
   tally.reset();
@@ -4793,7 +4791,7 @@ function showResult() {
   // one sentence: how much wine the water became, in bottles
   D['r-water'].replaceChildren(); const b = document.createElement('b'); b.textContent = `${Math.round(tot * TONG_L / BOTTLE_L).toLocaleString('ko-KR')}병`;
   D['r-water'].append('포도주 ', b, '만큼 채웠어요');
-  saveScore(tot); logPlay();
+  saveScore(tot);
 }
 // ---- the name, after the game
 // Only a score that makes the board (the top five, or tied with fifth) asks for a name. The card waits NAME_WAIT
@@ -4863,7 +4861,7 @@ function returnToMenu() {
   D['board-list'].classList.remove('rush'); D['board-list'].style.filter = '';
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (wake) { wake.release().catch(() => {}); wake = null; }
-  renderBoard(); D['board-list'].scrollTop = 0; audio.pageVisibility(document.hidden); audio.bgmStart(); syncBoard(false);
+  renderBoard(); D['board-list'].scrollTop = 0; audio.pageVisibility(document.hidden); audio.bgmStart();
   last = performance.now(); nextFrameAt = 0;
 }
 
@@ -5273,7 +5271,7 @@ function loadGroups() {
   if (!groups.some(g => g.id === 'main')) groups.unshift({ id: 'main', name: '기본' });
   groupId = groups.some(g => g.id === cur) ? cur : groups[0].id;
 }
-function saveGroups() { try { if (!remote.on) localStorage.setItem(GROUPS_KEY, JSON.stringify(groups)); localStorage.setItem(GROUP_CUR_KEY, groupId); } catch (e) {} }
+function saveGroups() { try { localStorage.setItem(GROUPS_KEY, JSON.stringify(groups)); localStorage.setItem(GROUP_CUR_KEY, groupId); } catch (e) {} }
 function renderGroup() {
   const g = curGroup(), k = groups.indexOf(g), el = D['grp-name'];
   el.replaceChildren(g.name);
@@ -5297,11 +5295,6 @@ function addGroup(raw) {
   const taken = new Set(groups.map(g => g.name));
   if (taken.has(name)) { const base = name.replace(/\s+\d+$/, '') || name; for (let n = 2; ; n++) { const suf = ` ${n}`, c = base.slice(0, 16 - suf.length).trim() + suf; if (!taken.has(c)) { name = c; break; } } }
   const g = { id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name, at: new Date().toISOString() };
-  if (remote.on) {
-    // shared board: queued like a score (it shows at once) and sent to the server
-    remote.pending.push({ type: 'group', id: g.id, name: g.name, at: g.at }); savePending();
-    groupId = g.id; saveGroups(); showGroup(1); syncBoard(true); return;
-  }
   groups.push(g); groupId = g.id; saveGroups(); showGroup(1);
 }
 function openGroupForm() {
@@ -5534,130 +5527,14 @@ function setResultRank(rank, tie) {
   D['r-rank'].hidden = !st.myRank;
   D['r-rank'].textContent = st.myRank ? `${st.myTie ? '공동 ' : ''}${st.myRank}위` : '';
 }
-// ---- where the records live
-// Deployed with its api/board function (Vercel: one JSON file in Blob storage), every device shares the same groups
-// and records ('remote'). Opened as a file, or on a host without that function, records stay on this device ('local').
-// Shared: the board reads the whole file once and gets it back after every save. A save that can't reach the server
-// waits in a queue on this device (it is on the board at once) and goes up, everything queued in one write, the next
-// time the server answers: right after the game, when the network comes back, every minute while the page is open,
-// or when the page is opened again.
-const API_URL = 'api/board', REMOTE_KEY = 'cana-six-jars-remote', PENDING_KEY = 'cana-six-jars-pending', WRITE_KEY = 'cana-six-jars-key';
-const remote = { on: false, data: null, pending: [], online: false, denied: false, busy: null, fetchedAt: 0, lastErr: null };
-const lsJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+// ---- where the records live: this device only (localStorage)
 // high score first; among equal scores the earlier play first
 const byRank = (a, b) => ((Number(b.score) || 0) - (Number(a.score) || 0)) || String(a.at || '').localeCompare(String(b.at || ''));
-// optional write key: open the game once as ...?key=XXXX and this device keeps it (checked when BOARD_KEY is set on the server)
-const writeKey = (() => { try { const q = new URLSearchParams(location.search).get('key'); if (q) localStorage.setItem(WRITE_KEY, q); return q || localStorage.getItem(WRITE_KEY) || ''; } catch (e) { return ''; } })();
-async function boardApi(body) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
-  try {
-    const headers = {}; if (body) headers['content-type'] = 'application/json'; if (writeKey) headers['x-board-key'] = writeKey;
-    const res = await fetch(API_URL, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl.signal });
-    const data = /json/i.test(res.headers.get('content-type') || '') ? await res.json().catch(() => null) : null;
-    if (res.ok && data && Array.isArray(data.groups) && Array.isArray(data.scores)) return data;
-    // a 404, or a page that isn't the board: there is no board function on this host
-    throw Object.assign(new Error(`board ${res.status}`), { status: res.status, noApi: res.status === 404 || res.ok });
-  } finally { clearTimeout(timer); }
-}
-function remoteView() {
-  // the server's copy plus whatever is still queued on this device
-  const d = remote.data || {}, gs = Array.isArray(d.groups) ? d.groups.slice() : [], ss = Array.isArray(d.scores) ? d.scores.slice() : [];
-  if (!gs.some(g => g.id === 'main')) gs.unshift({ id: 'main', name: '기본' });
-  const gids = new Set(gs.map(g => g.id)), sids = new Set(ss.map(s => s.id));
-  for (const op of remote.pending) {
-    if (op.type === 'group' && !gids.has(op.id)) { gs.push({ id: op.id, name: op.name, at: op.at }); gids.add(op.id); }
-    else if (op.type === 'score' && op.rec && !sids.has(op.rec.id)) { ss.push(op.rec); sids.add(op.rec.id); }
-  }
-  return { groups: gs, scores: ss };
-}
-function boardNote() {
-  const n = remote.pending.filter(op => op.type === 'score').length;
-  // one short line (the board's status line never wraps)
-  D['board-note'].textContent = remote.denied ? '기록 키 불일치 · 이 기기에 보관 중'
-    : n ? `올릴 기록 ${n}개 · 이 기기에 보관 중`
-    : remote.online ? '여러 기기가 같이 쓰는 기록' : '서버 연결 안 됨 · 이 기기에 보관 중';
-}
-function applyRemote() {
-  const v = remoteView(); groups = v.groups;
-  if (!groups.some(g => g.id === groupId)) groupId = 'main';
-  rows = v.scores.filter(s => (s.group || 'main') === groupId).sort(byRank);
-  boardMode = 'remote'; boardNote(); renderBoard(); refreshMyRank();
-  if (st.mode === 'attract') refreshNamePlaceholder();
-}
-function reloadRows() { if (remote.on) applyRemote(); else useLocal(); }
-function refreshMyRank() {
-  // the result card's rank follows the board as the server answers (another device may have saved in between)
-  if (st.mode !== 'result' || !st.lastId) return;
-  showMyRank(rows);
-}
-function savePending() { lsPut(PENDING_KEY, remote.pending); }
-function syncBoard(force) {
-  // one request at a time; with nothing queued, reads are at least 30 s apart (each read counts against the storage plan)
-  if (!remote.on) return Promise.resolve();
-  if (remote.busy) return remote.busy;
-  if (!force && !remote.pending.length && Date.now() - remote.fetchedAt < 30000) return Promise.resolve();
-  const sent = remote.pending.slice(); let ok = false;
-  remote.busy = boardApi(sent.length ? { ops: sent } : null).then(data => {
-    ok = true; remote.data = data; remote.online = true; remote.denied = false; remote.lastErr = null; remote.fetchedAt = Date.now();
-    delete data.rejected; lsPut(REMOTE_KEY, data);
-    remote.pending = remote.pending.filter(op => !sent.includes(op)); savePending();
-  }, e => {
-    remote.online = false; remote.lastErr = e; remote.denied = !!(e && e.status === 401);
-    // a batch the server will never take (malformed or too large) is dropped rather than retried forever
-    if (e && (e.status === 400 || e.status === 413)) { remote.pending = remote.pending.filter(op => !sent.includes(op)); savePending(); }
-  }).finally(() => {
-    remote.busy = null;
-    if (remote.on) applyRemote();
-    // saves queued while this request was out go up right after it
-    if (ok && remote.pending.length) syncBoard(true);
-  });
-  return remote.busy;
-}
-// a queued save tries again every minute while the page is showing (not mid-game); a dead network costs nothing
-setInterval(() => { if (remote.on && remote.pending.length && !remote.denied && !document.hidden && st.mode !== 'play') syncBoard(true); }, 60000);
-window.addEventListener('online', () => syncBoard(true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncBoard(false); });
-
-// ---- (v59) the play log: every finished play, apart from the board (api/plays), for the tally after an event
-const PLAYS_URL = 'api/plays', PLAYS_KEY = 'cana-six-jars-plays';
-const plays = { pending: lsJSON(PLAYS_KEY, []), busy: false, off: !/^https?:$/.test(location.protocol) };
-if (!Array.isArray(plays.pending)) plays.pending = [];
-function logPlay() {
-  if (!/^https?:$/.test(location.protocol)) return;   // opened as a file: there is no server to keep it
-  const end = st.playEnd || Date.now(), dur = st.playStart ? Math.round((end - st.playStart) / 1000) : 0;
-  plays.pending.push({ id: newId('p'), name: (st.name || '손님').slice(0, 14), score: st.total, dur: Math.max(0, dur), at: new Date(end).toISOString() });
-  lsPut(PLAYS_KEY, plays.pending); flushPlays();
-}
-async function flushPlays() {
-  if (plays.off || plays.busy || !plays.pending.length) return;
-  plays.busy = true; let progressed = false;
-  const sent = plays.pending.slice(0, 50), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
-  try {
-    const headers = { 'content-type': 'application/json' }; if (writeKey) headers['x-board-key'] = writeKey;
-    const res = await fetch(PLAYS_URL, { method: 'POST', headers, body: JSON.stringify({ plays: sent }), cache: 'no-store', signal: ctl.signal });
-    if (res.status === 404) { plays.off = true; return; }   // no play log on this host; they stay queued here
-    const data = /json/i.test(res.headers.get('content-type') || '') ? await res.json().catch(() => null) : null;
-    const done = new Set([...((data && data.ok) || []), ...((data && data.rejected) || [])]);
-    if (res.status === 400 || res.status === 413) for (const p of sent) done.add(p.id);   // never accepted as sent
-    if (done.size) { progressed = true; plays.pending = plays.pending.filter(p => !done.has(p.id)); lsPut(PLAYS_KEY, plays.pending); }
-    if (!res.ok) console.warn('[plays]', res.status, data);
-  } catch (e) { console.warn('[plays]', e && e.message); }
-  finally {
-    clearTimeout(timer); plays.busy = false;
-    if (!plays.off && progressed && plays.pending.length) setTimeout(flushPlays, 1000);   // a long queue goes up in batches
-  }
-}
-setInterval(() => { if (plays.pending.length && !document.hidden && st.mode !== 'play') flushPlays(); }, 60000);
-window.addEventListener('online', () => flushPlays());
-setTimeout(flushPlays, 3000);   // anything left from before goes up shortly after the page opens
-
+function reloadRows() { useLocal(); }
 function exportScores() {
-  // every group with its records: the shared board (with anything still queued here), or this device's
-  const v = remote.on ? remoteView() : null;
-  const data = { game: '여섯 항아리', version: 2, source: v ? 'server' : 'device', exportedAt: new Date().toISOString(),
-    groups: (v ? v.groups : groups).map(g => ({ id: g.id, name: g.name, scores: v ? v.scores.filter(s => (s.group || 'main') === g.id).sort(byRank) : loadLocal(g.id) })) };
+  // every group with this device's records
+  const data = { game: '여섯 항아리', version: 2, source: 'device', exportedAt: new Date().toISOString(),
+    groups: groups.map(g => ({ id: g.id, name: g.name, scores: loadLocal(g.id) })) };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a'); link.href = url; link.download = `여섯항아리-기록-${new Date().toISOString().slice(0, 10)}.json`; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -5667,28 +5544,10 @@ function useLocal(note) { boardMode = 'local'; rows = loadLocal().sort(byRank); 
 function saveScore(tot) {
   const rec = { name: st.name.slice(0, 14), score: st.total, perfect: st.jars.filter(j => j.perfect).length, overflow: st.jars.filter(j => j.spilled).length, tong: Math.round(tot * 10) / 10, events: st.eventsFired, levels: st.jars.map(j => Math.round(scorePct(j) * 10) / 10), at: new Date().toISOString() };
   setResultRank(null);
-  if (remote.on) {
-    // shared board: queued here first (so it is on the board at once and survives a dropped network), then sent
-    const r = Object.assign({ id: newId('r'), group: groupId }, rec);
-    remote.pending.push({ type: 'score', rec: r }); savePending(); st.lastId = r.id;
-    applyRemote(); syncBoard(true);
-    return;
-  }
   const id = 'l' + Date.now(), all = saveLocal(Object.assign({ id }, rec)); st.lastId = id; rows = all; boardMode = 'local';
   showMyRank(all); renderBoard();
 }
-function connectBoard() {
-  // opened as a file: this device only
-  if (!/^https?:$/.test(location.protocol)) { useLocal(); return; }
-  remote.on = true; remote.data = lsJSON(REMOTE_KEY, null); remote.pending = lsJSON(PENDING_KEY, []);
-  if (!Array.isArray(remote.pending)) remote.pending = [];
-  const seen = !!(remote.data || remote.pending.length);
-  if (seen) applyRemote(); else { boardMode = 'loading'; renderBoard(); }   // what this device saw last, until the server answers
-  syncBoard(true).then(() => {
-    // no board function on this host (and this device never reached one): records stay on this device
-    if (!remote.online && !seen && remote.lastErr && remote.lastErr.noApi) { remote.on = false; loadGroups(); useLocal(); }
-  });
-}
+function connectBoard() { useLocal(); }
 
 // ============================================================ transformations (변환효과)
 // One per jar on jars 3-6. They change how the world around the jar looks and sounds, and nothing else:

@@ -1,12 +1,5 @@
 {
   "name": "cana-six-jars",
   "private": true,
-  "type": "module",
-  "description": "여섯 항아리 — 게임(index.html)과 공유 리더보드 함수(api/board.js)",
-  "dependencies": {
-    "@vercel/blob": "^2.8.2"
-  },
-  "engines": {
-    "node": ">=20"
-  }
+  "description": "여섯 항아리 — 게임(index.html). 기록은 각 기기에만 저장"
 }
