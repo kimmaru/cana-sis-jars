@@ -587,7 +587,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .board.home-board .note{flex:1 1 auto;min-width:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 
 /* start screen on desktops and laptops (v38, v63): the title top right, in the night sky (the courtyard and its jars
-   stay clear below), on two lines, "가나의" / "여섯 항아리", right-aligned, 1.5x the v38 size (never wider than 90vw or
+   stay clear below), on two lines, "가나의" / "여섯 항아리", right-aligned, half the v62 size (0.75x v38; never wider than 90vw or
    taller than the screen allows), under the 기록 button on the same right edge; the SPACE button alone at the bottom centre */
 @media (orientation:landscape) and (min-height:561px),(orientation:portrait) and (min-width:821px){
   .start{inset:0;left:0;top:0;right:0;bottom:0;transform:none;width:auto;display:block}
@@ -596,8 +596,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .start h1{position:absolute;left:auto;right:5vw;top:calc(max(14px,env(safe-area-inset-top,0px)) + 44px + 3vh);width:max-content;max-width:90vw;margin:0;transform:none;isolation:isolate}
   .start h1::before{content:'';position:absolute;inset:-60px -40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#100e12a6,transparent 72%)}
   .title{gap:.08em;align-items:flex-end;text-align:right}
-  .title-sm{text-indent:0;margin-right:-.5em;font-size:min(calc((90vw - min(480px,32vw)) / 6),19.2vh,204px)}
-  .title-lg{text-indent:0;margin-right:-.06em;white-space:nowrap;font-size:min(calc((90vw - min(480px,32vw)) / 3.833),calc(90vw / 5.75),34.2vh,414px)}
+  .title-sm{text-indent:0;margin-right:-.5em;font-size:min(calc((90vw - min(480px,32vw)) / 12),9.6vh,102px)}
+  .title-lg{text-indent:0;margin-right:-.06em;white-space:nowrap;font-size:min(calc((90vw - min(480px,32vw)) / 7.667),calc(90vw / 11.5),17.1vh,207px)}
   .start .btn-start{position:absolute;left:0;right:0;bottom:clamp(40px,8vh,96px);width:max-content;min-width:0;margin:0 auto;justify-content:center;padding:.5em 1.6em}
   .start .btn-start .start-ornament{display:none}
   .start .credit-link{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));margin:0}
