@@ -469,6 +469,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   .ui:has(>.start:not([hidden])){overflow-y:auto;overscroll-behavior:contain;pointer-events:auto}
   .start{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:min(600px,calc(100% - 48px));margin:48px auto 0}
   .start h1{margin-bottom:24px}.start .btn-start{min-height:58px;font-size:22px;width:min(400px,94%);padding:12px 20px}.title-sm{font-size:clamp(20px,2.1vw,32px)}.title-lg{font-size:clamp(52px,6.4vw,104px)}.start .name-row{margin-top:14px;width:min(330px,86%)}
+  /* the start button at the bottom of the screen, above the sound / full-screen buttons */
+  .start .btn-start{position:fixed;left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 60px);margin:0 auto}
   .board.home-board{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:min(600px,calc(100% - 32px));height:auto;min-height:500px;margin:36px auto max(80px,env(safe-area-inset-bottom,0px));padding:28px 24px 22px}
   .board.home-board .board-content{height:auto;min-height:400px}.board-heading{margin-bottom:16px}.board.home-board .board-heading h2{font-size:36px}.board.home-board .list li{min-height:68px;padding:10px 2px;gap:9px;grid-template-columns:36px minmax(0,1fr) auto}.board.home-board .rk{font-size:28px}.board.home-board .nm{font-size:20px}.board.home-board .sc{font-size:30px}.board.home-board .list .empty{min-height:200px;font-size:19px}.board.home-board .board-actions{margin-top:16px;padding-top:9px}
 }
@@ -584,16 +586,16 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 .board.home-board .board-actions{flex-wrap:nowrap}
 .board.home-board .note{flex:1 1 auto;min-width:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 
-/* start screen on desktops and laptops (v38): the title on the left on two lines, "가나의" / "여섯 항아리", as large as
-   the room beside the board allows (its width) or the screen's height; the SPACE button alone at the bottom centre */
+/* start screen on desktops and laptops (v38, v61): the title on the right, where the board used to be, on two lines,
+   "가나의" / "여섯 항아리", right-aligned, as large as that room allows or the screen's height; the SPACE button under it */
 @media (orientation:landscape) and (min-height:561px),(orientation:portrait) and (min-width:821px){
   .start{inset:0;left:0;top:0;right:0;bottom:0;transform:none;width:auto;display:block}
   .start::before{content:none}
-  .start-head{position:absolute;left:3vw;top:50%;width:max-content;max-width:calc(90vw - min(480px,32vw));transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;isolation:isolate}
+  .start-head{position:absolute;left:auto;right:5vw;top:50%;width:max-content;max-width:calc(90vw - min(480px,32vw));transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;isolation:isolate}
   .start-head::before{content:'';position:absolute;inset:-60px -40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#100e12a6,transparent 72%)}
   .start h1{margin:0}
-  .title{gap:.08em;align-items:flex-start}
-  .title-sm{text-indent:0;font-size:min(calc((90vw - min(480px,32vw)) / 9),12.8vh,136px)}
+  .title{gap:.08em;align-items:flex-end;text-align:right}
+  .title-sm{text-indent:0;margin-right:-.5em;font-size:min(calc((90vw - min(480px,32vw)) / 9),12.8vh,136px)}
   .title-lg{text-indent:0;white-space:nowrap;font-size:min(calc((90vw - min(480px,32vw)) / 5.75),22.8vh,276px)}
   .start .btn-start{position:relative;width:max-content;min-width:0;margin:clamp(48px,11vh,120px) 0 0;align-self:center;justify-content:center;padding:.5em 1.6em}
   .start .btn-start .start-ornament{display:none}
@@ -828,6 +830,16 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
 @media (orientation:portrait) and (max-width:1100px),(orientation:landscape) and (max-height:500px){
   .ui:has(>.name-card:not([hidden])) .corner{visibility:hidden}
 }
+/* the start screen's 기록 button (top right) and the records modal: the same board, moved into a dialog while it's open */
+.records-btn{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:7;min-height:44px;padding:8px 18px;border:1px solid #8b7050;border-radius:6px;background:linear-gradient(180deg,#2b2420e6,#18141ae6);color:#e8d7b0;font:700 16px/1.4 var(--display);letter-spacing:.12em;cursor:pointer;box-shadow:0 6px 16px #0007}
+.records-btn:hover,.records-btn:focus-visible{border-color:#b59a6b;color:#f6e4be}
+.start[hidden]~.records-btn{display:none}
+.records-dialog{box-sizing:border-box;width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100svh - 24px);padding:0;border:0;background:none;color:var(--ink);overflow:visible}
+.records-dialog[open]{display:flex;flex-direction:column;align-items:center;gap:10px}
+.records-dialog::backdrop{background:#000b}
+#records .board.home-board{position:relative;inset:auto;transform:none;animation:none;width:100%;height:min(720px,calc(100svh - 90px));min-height:0;max-height:none;margin:0}
+#records .board.home-board .board-content{height:100%;min-height:0}
+.records-close{min-height:44px;padding:8px 26px}
 </style>
 
 <canvas id="gl" aria-label="밤의 혼인 잔치 마당에 놓인 돌항아리 여섯"></canvas>
@@ -838,7 +850,8 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
     <button id="btn-start" class="btn-start menu-item" type="button"><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H16L15 7C20 10 20 17 16 21H8C4 17 4 10 9 7ZM8 3V5H16V3M7 13Q12 15 17 13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="bs-label"><span class="kb">SPACE</span><span class="tc">게임 시작</span></span><svg class="start-ornament" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M13 5L20 12 13 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
     <button id="btn-credits" class="credit-link" type="button">소리 출처</button>
   </div>
-  <aside id="board" class="board home-board" aria-labelledby="board-title"><i class="bd-metal" aria-hidden="true"></i>
+  <button id="btn-records" class="records-btn" type="button" aria-haspopup="dialog">기록</button>
+  <aside id="board" class="board home-board" aria-labelledby="board-title" hidden><i class="bd-metal" aria-hidden="true"></i>
     <div class="board-content">
       <div class="board-heading"><h2 id="board-title">순위</h2>
         <div id="board-group" class="board-group"><button id="grp-prev" class="grp-btn" type="button" aria-label="이전 그룹">‹</button><span id="grp-name" class="grp-name" aria-live="polite">기본</span><button id="grp-next" class="grp-btn" type="button" aria-label="다음 그룹">›</button><button id="grp-add" class="grp-btn grp-add" type="button" aria-label="새 그룹 만들기" title="새 그룹 만들기">+</button></div>
@@ -915,7 +928,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   </div>
   <div id="name-card" class="result name-card" hidden role="dialog" aria-labelledby="nc-rank">
     <p class="nc-rank"><b id="nc-rank" class="n3d gold">1위!</b></p>
-    <p class="nc-main">순위에 올랐어요! 이름을 남겨 주세요</p>
+    <p class="nc-main">이름을 남겨 주세요</p>
     <label class="sr" for="name">이름</label>
     <div class="name-row"><input id="name" class="name" maxlength="14" placeholder="이름 (비워 두면 손님 1)" spellcheck="false" autocomplete="off" enterkeyhint="done"></div>
     <p id="name-note" class="name-note" role="status" hidden></p>
@@ -929,6 +942,7 @@ body.framed .prompt{bottom:calc(max(22px,2.6vh) + 44px)}
   </div>
 </div>
 <dialog id="pause-menu" class="menu-dialog" aria-labelledby="menu-title"><h2 id="menu-title">잠깐 멈췄어요</h2><p>처음으로 가면 이번 판은 끝나요</p><div class="menu-actions"><button id="btn-resume" class="btn-next" type="button">이어서 하기</button><button id="btn-home" class="text-btn" type="button">처음으로</button></div></dialog>
+<dialog id="records" class="records-dialog" aria-label="기록"><button id="btn-records-close" class="text-btn records-close" type="button">닫기</button></dialog>
 <dialog id="credits" class="menu-dialog credits" aria-labelledby="credits-title"><h2 id="credits-title">소리 출처</h2>
   <p>음악과 효과음 일부는 오픈소스 게임 <a href="https://play0ad.com" target="_blank" rel="noopener">0 A.D.</a>의 음원이에요. © <a href="https://www.wildfiregames.com" target="_blank" rel="noopener">Wildfire Games</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. 길이를 자르고 음량을 맞춰 썼고, 고친 음원도 같은 라이선스를 따라요.</p>
   <ul><li>음악: Land between the Two Seas</li><li>효과음: 양, 낙타, 공작, 개, 천둥, 돌풍, 모닥불, 발소리, 나무 소리, 나뭇잎, 파도</li></ul>
@@ -4794,13 +4808,12 @@ function showResult() {
   saveScore(tot);
 }
 // ---- the name, after the game
-// Only a score that makes the board (the top five, or tied with fifth) asks for a name. The card waits NAME_WAIT
-// seconds after the last keystroke, then records the score under 손님 N; any other play is kept as 손님 N at once.
+// Every finished play asks for a name. The card waits NAME_WAIT
+// seconds after the last keystroke, then records the score under 손님 N.
 const NAME_WAIT = 60;
 for (const id of ['name-card', 'nc-rank', 'nc-timer', 'btn-name-ok']) D[id] = document.getElementById(id);
 function openNaming() {
   const p = previewPlace(st.total);
-  if (!p) { st.name = takeGuestName(); st.nameDone = true; return; }
   st.naming = true; st.nameAt = st.rt; st.guestPreview = `손님 ${nextGuest()}`;
   const txt = `${p.tie ? '공동 ' : ''}${p.rank}위!`; D['nc-rank'].textContent = txt; D['nc-rank'].dataset.v = txt;
   D.name.value = ''; refreshNamePlaceholder(); D['nc-timer'].hidden = true;
@@ -4857,7 +4870,7 @@ function returnToMenu() {
   Object.assign(skinState, { swell: 0, drop: 0, squeeze: 0, sag: 0, visible: false });
   for (const key of ['result', 'name-card', 'tally', 'count', 'hud', 'jres', 'finale', 'guide', 'cloth', 'frame']) D[key].hidden = true;
   st.naming = false; st.nameDone = false;
-  D.fade.style.opacity = '0'; D.flashw.classList.remove('on'); D.start.hidden = false; D.board.hidden = false; D.name.value = ''; suggest(); pops.clear(); D.pops.replaceChildren(); banner.hide(); tally.reset();
+  D.fade.style.opacity = '0'; D.flashw.classList.remove('on'); D.start.hidden = false; D.board.hidden = true; D.name.value = ''; suggest(); pops.clear(); D.pops.replaceChildren(); banner.hide(); tally.reset();
   D['board-list'].classList.remove('rush'); D['board-list'].style.filter = '';
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (wake) { wake.release().catch(() => {}); wake = null; }
@@ -5179,6 +5192,7 @@ function composingName(e) { return e.isComposing || e.keyCode === 229 || nameCom
 window.addEventListener('keydown', e => {
   if (!D.loading.hidden) return;
   if (e.defaultPrevented || composingName(e)) return;
+  if ($('#records').open) return;   // the records modal: Space / Enter belong to its buttons
   if (e.code === 'Escape') { if (['play', 'finale', 'result'].includes(st.mode)) { e.preventDefault(); if (st.paused) resumeGame(); else pauseGame(); } return; }
   if (st.paused || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON'))) return;
   if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
@@ -5223,6 +5237,10 @@ $('#btn-credits-close').addEventListener('click', () => { const d = $('#credits'
 $('#credits').addEventListener('close', () => setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 0));
 $('#btn-result-home').addEventListener('click', returnToMenu);
 $('#btn-export').addEventListener('click', exportScores);
+// the records modal shows the board itself: it moves into the dialog while open and back under the start screen after
+$('#btn-records').addEventListener('click', () => { const d = $('#records'); d.prepend(D.board); d.showModal(); renderBoard(); D['board-list'].scrollTop = 0; $('#btn-records-close').focus(); });
+$('#btn-records-close').addEventListener('click', () => $('#records').close());
+$('#records').addEventListener('close', () => { closeGroupForm(); D.start.after(D.board); D.board.hidden = true; setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 0); });
 $('#btn-next').addEventListener('click', () => nextPlayer());
 $('#btn-sound').addEventListener('click', e => { const m = !audio.isMuted(); audio.setMuted(m); e.currentTarget.setAttribute('aria-pressed', String(!m)); e.currentTarget.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기'); document.getElementById('snd-wave').style.display = m ? 'none' : ''; });
 $('#btn-full').addEventListener('click', () => { const d = document; if (d.fullscreenElement) { if (d.exitFullscreen) d.exitFullscreen().catch(() => {}); } else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); });
@@ -5320,7 +5338,6 @@ D['grp-form'].addEventListener('focusout', e => { if (!D['grp-form'].contains(e.
 loadGroups();
 let boardMode = 'loading', rows = [];
 let boardLock = false, boardDirty = false;
-const BOARD_N = 5;
 function boardRow(r, rank, me) {
   const li = document.createElement('li'); if (me) li.classList.add('me'); if (rank) li.dataset.r = String(rank);
   li.dataset.k = me && !r.id ? 'me' : String(r.id || `${r.name}|${r.score}|${r.at || ''}`);
@@ -5329,16 +5346,14 @@ function boardRow(r, rank, me) {
   const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = Number.isFinite(Number(r.score)) ? Number(r.score) : 0;
   li.append(rk, nm, sc); return li;
 }
-// Who is on the board: the first five, plus anyone with the same score as whoever is fifth (they hang under the
-// board; a lower score never joins them). Ranks are dense: a tie shares its rank and the next score takes the next
-// number, so 1, 2, 3, 3, 4. `list` is sorted high to low, earlier records first among equal scores. A name shows once.
+// Who is on the board: everyone, one row per name. Ranks are dense: a tie shares its rank and the next score takes the next
+// number, so 1, 2, 3, 3, 4. `list` is sorted high to low, earlier records first among equal scores.
 const TAIL_MAX = 3;   // at most this many tied rows under the board, then "외 N명"
 function boardView(list) {
   // one row per name: its best score (the earlier one when equal); the same name's other plays stay off the board
   const seen = new Set();
   list = list.filter(d => { const k = nameKey(d.r.name); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; });
-  const sc = d => Number(d.r.score) || 0, top = list.slice(0, BOARD_N), tail = [];
-  if (top.length === BOARD_N) for (let k = BOARD_N; k < list.length && sc(list[k]) === sc(top[BOARD_N - 1]); k++) tail.push(list[k]);
+  const sc = d => Number(d.r.score) || 0, top = list, tail = [];
   const shown = top.concat(tail); let rank = 0, prev = null;
   for (const d of shown) { if (sc(d) !== prev) { rank++; prev = sc(d); } d.rank = rank; }
   for (const d of shown) d.tie = shown.some(e => e !== d && e.rank === d.rank);
@@ -5348,7 +5363,7 @@ function renderBoard() {
   if (boardLock) { boardDirty = true; return; }
   boardDirty = false;
   const home = st.mode === 'attract' || st.mode === 'loading', big = home || st.mode === 'finale' || st.mode === 'result';
-  D.board.classList.toggle('home-board', big); D.board.classList.toggle('ingame', !home); if (home) D.board.hidden = false;
+  D.board.classList.toggle('home-board', big); D.board.classList.toggle('ingame', !home); if (home) D.board.hidden = !$('#records').open;
   if (!home) closeGroupForm();
   renderGroup();
   const list = D['board-list'], tailEl = D['board-tail'], keep = list.scrollTop; list.replaceChildren(); tailEl.replaceChildren();
@@ -5451,7 +5466,7 @@ function boardInsert(done) {
   const list = D['board-list'], higher = place.pos, items = [...list.children].filter(el => el.dataset.k);
   boardLock = true;
   let target = list.scrollHeight;
-  if (higher < items.length && higher < BOARD_N) { const el = items[higher]; target = el.offsetTop - (list.clientHeight - el.offsetHeight) / 2; }
+  if (higher < items.length) { const el = items[higher]; target = el.offsetTop - (list.clientHeight - el.offsetHeight) / 2; }
   st.boardScroll = { from: list.scrollTop, target: Math.round(target), higher };
   boardScrollTo(target, () => insertRow(done));
 }
@@ -5503,8 +5518,8 @@ function insertRow(done) {
   later(RM ? 0.06 : 2.1, () => { boardLock = false; if (boardDirty) renderBoard(); done(); });
 }
 function loadLocal(id = groupId) { try { const a = JSON.parse(localStorage.getItem(groupKey(id)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-// Only the award places have a rank; every completed play is still stored.
-function topRank(rank) { return Number.isInteger(rank) && rank >= 1 && rank <= BOARD_N ? rank : null; }
+// every row on the board has a rank
+function topRank(rank) { return Number.isInteger(rank) && rank >= 1 ? rank : null; }
 function previewPlace(score, name) {
   // where a new score would land: its place among the rows shown (the tail goes on after the fifth), its rank, and
   // whether it shares that rank; null when it doesn't make the board (or the name already has an equal or higher one)
